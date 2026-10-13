@@ -1,0 +1,61 @@
+# FORTFALL overrides; Paper fills in every other setting on start.
+# Anti-xray engine-mode 1: blocks not touching air are sent as stone/netherrack. RayTraceAntiXray (plugin) then also hides
+# exposed ones (caves, base rooms) unless the player has line of sight. One list for all dimensions: files under world/
+# would make a fresh deploy look like a broken existing world. https://alexteens24.github.io/RayTraceAntiXray/
+_version: 31
+anticheat:
+  anti-xray:
+    enabled: true
+    engine-mode: 1
+    # Up to y 256 so surface bases are covered, not just caves (more work per chunk than Paper's default 64).
+    max-block-height: 256
+    update-radius: 2
+    lava-obscures: false
+    use-permission: false
+    hidden-blocks:
+      - coal_ore
+      - deepslate_coal_ore
+      - copper_ore
+      - deepslate_copper_ore
+      - raw_copper_block
+      - iron_ore
+      - deepslate_iron_ore
+      - raw_iron_block
+      - gold_ore
+      - deepslate_gold_ore
+      - lapis_ore
+      - deepslate_lapis_ore
+      - redstone_ore
+      - deepslate_redstone_ore
+      - diamond_ore
+      - deepslate_diamond_ore
+      - emerald_ore
+      - deepslate_emerald_ore
+      - ancient_debris
+      - nether_gold_ore
+      - nether_quartz_ore
+      - obsidian
+      - crying_obsidian
+      - chest
+      - trapped_chest
+      - barrel
+      - ender_chest
+      - spawner
+      - shulker_box
+      - white_shulker_box
+      - orange_shulker_box
+      - magenta_shulker_box
+      - light_blue_shulker_box
+      - yellow_shulker_box
+      - lime_shulker_box
+      - pink_shulker_box
+      - gray_shulker_box
+      - light_gray_shulker_box
+      - cyan_shulker_box
+      - purple_shulker_box
+      - blue_shulker_box
+      - brown_shulker_box
+      - green_shulker_box
+      - red_shulker_box
+      - black_shulker_box
+    replacement-blocks: []

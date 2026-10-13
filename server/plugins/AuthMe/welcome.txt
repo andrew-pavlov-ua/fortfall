@@ -1,0 +1,3 @@
+&6&lFORTFALL &7» &fWelcome, &e{PLAYER}&f!
+&7Build it. Defend it. Or watch it fall.
+&7Everything is in &e/menu&7. New here? Read &e/guide&7.

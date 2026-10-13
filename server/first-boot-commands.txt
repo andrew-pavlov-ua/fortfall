@@ -1,0 +1,7 @@
+worldborder center 0 0
+worldborder set 10000
+lp import roles.json.gz
+papi ecloud download Vault
+papi ecloud download Player
+papi ecloud download Statistic
+papi reload

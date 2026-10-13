@@ -1,0 +1,21 @@
+# Optional: run FORTFALL as a systemd user service (starts at boot, restarts after a crash).
+# Install once:
+#   cp ~/papermc/fortfall.service ~/.config/systemd/user/ && systemctl --user daemon-reload
+#   systemctl --user enable --now fortfall      # start now and at login
+#   sudo loginctl enable-linger $USER          # ...and at boot, even before you log in
+# Use: ~/papermc/console.sh <command>, journalctl --user -u fortfall -f, systemctl --user stop|restart fortfall
+[Unit]
+Description=FORTFALL Minecraft server
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/papermc
+ExecStart=%h/papermc/run-service.sh
+# "stop" saves the worlds; wait for Java to exit before systemd kills anything.
+ExecStop=/bin/sh -c 'echo stop > %h/papermc/console.in; while kill -0 $MAINPID 2>/dev/null; do sleep 1; done'
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,103 @@
+# SmartSpawner sell integration
+# Full guide: https://docs.smartspawner.site/docs/configuration
+# Everything here applies on /ss reload.
+
+enabled: true
+
+# Economy plugin: VAULT or EXCELLENTECONOMY.
+currency: VAULT
+
+# Currency name, EXCELLENTECONOMY only.
+excellenteconomy_currency: money
+
+# Where prices come from: SHOP_ONLY, SHOP_PRIORITY, CUSTOM_ONLY or CUSTOM_PRIORITY.
+price_source_mode: CUSTOM_ONLY
+
+shop_integration:
+  enabled: true
+  # auto, EconomyShopGUI, EconomyShopGUI-Premium, ShopGUIPlus or zShop.
+  preferred_plugin: auto
+
+# FORTFALL: whole dollars. Spawners are the only AFK income: ~$240-540 per spawner-hour, paying back the /shop price in ~30h.
+# Loot here is NOT bought by /sell (worth.yml), so it can only be sold through the spawner menu. Food and farm junk: $0.
+custom_prices:
+  enabled: true
+
+  # Price for items with no entry below. 0.0 stops them being sold.
+  default_price: 0
+
+  # Sell price per material, in currency units. Add or remove entries freely, a material you delete
+  # is not added back.
+  prices:
+    # Animal and fish drops
+    LEATHER: 1
+    STRING: 1
+    FEATHER: 1
+    CHICKEN: 0
+    COD: 0
+    SALMON: 0
+    BEEF: 0
+    PORKCHOP: 0
+    MUTTON: 0
+    RABBIT: 0
+    WHITE_WOOL: 1
+    RABBIT_HIDE: 1
+    RABBIT_FOOT: 3
+    PUFFERFISH: 0
+    TROPICAL_FISH: 0
+
+    # Hostile mob drops
+    BONE: 1
+    BONE_MEAL: 0
+    ARROW: 1
+    SPIDER_EYE: 1
+    GUNPOWDER: 2
+    ROTTEN_FLESH: 1
+    ENDER_PEARL: 3
+    GHAST_TEAR: 10
+    MAGMA_CREAM: 1
+    PHANTOM_MEMBRANE: 2
+    SHULKER_SHELL: 10
+    SLIME_BALL: 1
+    BLAZE_ROD: 6
+    BREEZE_ROD: 5
+    WITHER_SKELETON_SKULL: 100
+
+    # Weapons and tools
+    BOW: 0
+    CROSSBOW: 0
+    GOLDEN_SWORD: 0
+    GOLDEN_AXE: 0
+    STONE_SWORD: 0
+    IRON_AXE: 0
+    TRIDENT: 20
+    TIPPED_ARROW: 0
+    TOTEM_OF_UNDYING: 10
+    SADDLE: 5
+
+    # Materials and resources
+    COPPER_INGOT: 0
+    PRISMARINE_SHARD: 1
+    PRISMARINE_CRYSTALS: 1
+    WET_SPONGE: 20
+    EMERALD: 3
+    IRON_INGOT: 0
+    GOLD_NUGGET: 0
+    GOLD_INGOT: 0
+    REDSTONE: 0
+    GLOWSTONE_DUST: 0
+    COAL: 2
+
+    # Miscellaneous items
+    GLOW_INK_SAC: 2
+    INK_SAC: 1
+    CARROT: 0
+    POTATO: 0
+    POPPY: 0
+    SNOWBALL: 0
+    SEAGRASS: 0
+    SUGAR: 0
+    GLASS_BOTTLE: 0
+    STICK: 0
+    SCULK_CATALYST: 30
+    TIDE_ARMOR_TRIM_SMITHING_TEMPLATE: 75

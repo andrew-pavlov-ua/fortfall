@@ -1,0 +1,44 @@
+# EzRTP core configuration
+#
+# This file now focuses on global/plugin-level options.
+# Gameplay RTP tuning has been split into dedicated files:
+# - rtp.yml (teleport behavior, safety, biome/caching, protection)
+# - limits.yml (cooldowns and usage limits)
+# - storage.yml (cooldown/usage storage backend settings)
+# - queue.yml (request queue tuning)
+# - gui.yml (GUI entries)
+# - network.yml (proxy/server selector entries)
+
+# Prefix for all plugin messages. Supports color codes (&) and MiniMessage formatting.
+message-prefix: "" # FORTFALL: no [EzRTP] tag
+
+# Language for plugin messages. Language files live in the messages/ directory.
+language: en
+
+messages:
+  # Convert MiniMessage output to legacy colors before sending (for legacy client compatibility).
+  force-legacy-colors: false
+
+  # Suppress all teleport-related messages sent to players (searching, success, failure, countdown,
+  # queue position). Useful for automation or when another plugin handles feedback.
+  suppress-player: false
+
+  # Suppress messages sent to the command executor for admin commands such as /forcertp.
+  # Does not affect error messages that require a response (e.g. invalid usage).
+  suppress-console: false
+
+# WorldGuard region command support.
+# Kept in config.yml for command-layer compatibility.
+worldguard:
+  region-command:
+    enabled: false
+    autocomplete: false
+
+# Defaults used by some utility commands (for example /rtp pregenerate).
+# Core teleport behavior still comes from rtp.yml.
+world: world
+radius:
+  min: 500
+
+# Enable or disable bStats metrics (https://bstats.org/plugin/bukkit/EzRTP/27735)
+enable-bstats: true

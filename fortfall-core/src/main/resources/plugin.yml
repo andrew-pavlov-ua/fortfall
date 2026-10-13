@@ -1,0 +1,31 @@
+name: FortfallCore
+version: 1.0.0
+main: io.github.andrew_pavlov_ua.fortfall.FortfallPlugin
+description: FORTFALL raid mechanics, custom items, /shop, /ranks, /recipes, anti-xray alerts.
+author: Andrew Pavlov
+api-version: '26.2'
+depend: [GriefPrevention, Vault]
+softdepend: [AuthMe, LuckPerms, DonutOrders, floodgate, SmartSpawner, Essentials, EssentialsSpawn, PlaceholderAPI, Votifier]
+
+permissions:
+  fortfall.shop:
+    description: Use /shop
+    default: true
+  fortfall.ranks:
+    description: Use /ranks
+    default: true
+  fortfall.menu:
+    description: Use /menu
+    default: true
+  fortfall.recipes:
+    description: Use /recipes
+    default: true
+  fortfall.spawn.build:
+    description: Build in the capital (spawn world). Given to the Admin rank; Owner has it through '*'.
+    default: false
+  fortfall.admin:
+    description: /fortfall give|reload
+    default: op
+  fortfall.xray.alerts:
+    description: See x-ray alerts
+    default: op

@@ -1,0 +1,304 @@
+# FORTFALL core. Edit, then /fortfall reload.
+
+tnt:
+  power: 4.0                 # vanilla TNT = 4.0; affects every primed TNT
+  fuse-ticks: 80             # fuse for TNT auto-primed inside someone else's claim
+
+breach-charge:
+  power: 3.0
+  fuse-ticks: 60
+  radius: 3                  # blast-proof blocks within this radius are hit
+  breakable:                 # blocks only a Breach Charge can break
+    - OBSIDIAN
+    - CRYING_OBSIDIAN
+    - RESPAWN_ANCHOR
+    - ENDER_CHEST
+    - ENCHANTING_TABLE
+    - ANVIL
+    - CHIPPED_ANVIL
+    - DAMAGED_ANVIL
+
+reinforced-obsidian:
+  hits: 3                    # Breach Charge hits needed
+
+claim-alarm:
+  radius: 24
+  cooldown-seconds: 30
+
+weapons:
+  bloodfang-lifesteal: 0.15  # share of dealt damage healed
+  stormcaller-every-hits: 3
+  stormcaller-bonus-damage: 4.0
+  stormcaller-cooldown-seconds: 10
+  windblade-dash-power: 1.6
+  windblade-cooldown-seconds: 8
+  frostbite-slowness-seconds: 3
+
+# Vanilla locator bar (dots above the hotbar pointing at other players). Off: it gives raids away.
+locator-bar: false
+
+# Bonus claim blocks per rank, on top of what players earn by playing (200 at start + ~100 per active hour).
+# They stack up the ladder: a titan gets every line from default to titan. Applied on every start.
+claim-blocks:
+  default: 800
+  vip: 1000
+  vipplus: 1500
+  elite: 2500
+  legend: 4000
+  titan: 6000
+  overlord: 6000
+  emperor: 8000
+  admin: 50000
+
+# /friend: friends are trusted on each other's claims and can't hurt each other.
+friends:
+  max: 10
+
+# Automatic backups of worlds + plugin data into backups/auto/<time>.zip. /fortfall backup runs one now.
+backups:
+  every-hours: 6      # 0 = only manual
+  keep: 8             # newest zips kept
+
+# /shop prices ($). Remove a line to hide the item from the shop.
+# About 5x what crafting costs, so crafting is clearly cheaper and the shop is the convenience.
+# Income scale: ~$2-4k per hour of active mining, $500-2,000 from /daily.
+shop:
+  breach_charge: 1000             # craft: 4 TNT, 4 iron blocks, 1 netherite scrap ($150)
+  reinforced_obsidian: 150        # craft: 4 obsidian, 4 iron blocks, 1 crying obsidian
+  claim_alarm: 500                # craft: bell, 2 redstone blocks, 2 gold
+  bloodfang: 5000                 # weapons: a netherite ingot ($600) + rare drops
+  stormcaller: 6000               # needs echo shards (ancient cities)
+  windblade: 5000
+  frostbite: 4000
+  raider_helmet: 1200             # raider pieces: a netherite scrap ($150) + emerald and iron blocks
+  raider_chestplate: 1600
+  raider_leggings: 1400
+  raider_boots: 1200
+  guardian_helmet: 10000          # guardian pieces: 3 diamond blocks ($2,160) + a netherite scrap
+  guardian_chestplate: 14000
+  guardian_leggings: 12000
+  guardian_boots: 10000
+
+# Fortress Heart: one per player, placed in their own claim (craft from Star Shards or buy on /ah).
+heart:
+  max-level: 5
+  auto-deposit-percent: 10        # of everything the owner earns (not /pay or /eco)
+  daily-interest-percent: 1
+  daily-interest-cap: 5000        # max interest per day
+  crack-seconds: 60               # at level I...
+  crack-seconds-per-level: 15     # ...+15 per level (120 at V)
+  offline-crack-multiplier: 3     # owner offline: 3x longer
+  steal-percent: 25               # of the Treasury at level I...
+  steal-percent-per-level: 2.5    # ...less per level (15% at V); a crack also drops 1 level
+  shield-hours: 6                 # can't be cracked again for this long
+  resonance-range: 48             # friends' Hearts this close add +1 bonus level each...
+  max-resonance: 2                # ...up to +2
+  claim-blocks-per-level: 1000    # x bonus level
+  spawner-speed-percent-per-level: 5
+  spawner-base-delay-ticks: 500   # SmartSpawner's default delay (25s)
+  upgrades:                       # cost to reach each level
+    2: { money: 25000, materials: { DIAMOND_BLOCK: 8 }, star-shards: 0 }
+    3: { money: 75000, materials: { NETHERITE_INGOT: 4 }, star-shards: 2 }
+    4: { money: 200000, materials: { NETHERITE_BLOCK: 2 }, star-shards: 4 }
+    5: { money: 500000, materials: { NETHER_STAR: 2 }, star-shards: 8 }
+
+# Starfall: a Star crashes at a random wild spot; right-click its beacon and survive the channel to win.
+# The only source of Star Shards (top-tier Star items). /fortfall starfall [seconds] starts one now.
+pwarps:
+  max: 2                    # player warps per player
+  max-vipplus: 5            # VIP+ and higher
+
+tips:
+  interval-minutes: 10
+  messages:
+    - "Everything is in <yellow>/menu</yellow>: shop, homes, claims, friends, kits..."
+    - "Support the server at <yellow>/store</yellow>: every purchase fills the community goal, and at 100% everyone online gets a Cosmetic Key."
+    - "Claim your <yellow>/daily</yellow> reward: a 7-day streak pays $2,000 a day."
+    - "TNT works inside other players' claims. Wall your base with obsidian and keep your loot behind Reinforced Obsidian."
+    - "The strongest Fortress Heart wears the <gold>👑 Crown</gold>. Every 30 min the server announces where it is: go crack it!"
+    - "Sell a whole inventory at once with <yellow>/sellgui</yellow>."
+    - "Put a price on someone's head with <yellow>/bounty</yellow>."
+    - "Watch the sky: a <light_purple>☄ Starfall</light_purple> drops Star Shards, the only way to craft Star items."
+    - "Running a shop? Let people find it with a player warp: <yellow>/pwarp</yellow>."
+    - "Every rank from VIP up gets a weekly kit: <yellow>/kits</yellow>."
+    - "New here? <yellow>/guide</yellow> explains raids, Hearts, the Crown and more."
+    - "Win the month: longest Crown reign, most Hearts cracked or most Stars claimed earns a permanent title."
+
+# Live server prices (/market): selling pushes an item's price down, it recovers over time. Whole dollars.
+market:
+  halve-at: 150000      # this much (in $ at full price) of one item sold recently = half price
+  recovery-hours: 6     # the push-down halves every this many hours
+  floor-percent: 40     # never below this share of the full price
+
+# Clans: clanmates are allies (no friendly fire, shared claims, Heart resonance, no bounties on each other).
+clans:
+  create-cost: 10000    # money sink
+  max-members: 8
+
+# Vote rewards (NuVotifier). Balanced: a vote pays a slice of /daily, keys only from streaks and the monthly top 3,
+# the vote party pays cosmetics only. List each server list you join; "service" is the name the site sends with
+# a vote (it is logged as "Vote from <service> for <player>"), "url" is your vote page on that site.
+vote:
+  per-vote: 250
+  all-sites-bonus: 500      # voted on every listed site today
+  streak-min-sites: 2       # a day counts for the streak once this many sites were voted on
+  party-size: 100           # server-wide votes per vote party (a Cosmetic Key for everyone online)
+  monthly-top-keys: [3, 2, 1]
+  sites:
+    - { service: "Minecraft-MP.com", name: "Minecraft-MP", url: "https://minecraft-mp.com/server/XXXX/vote/" }
+    - { service: "PlanetMinecraft.com", name: "Planet Minecraft", url: "https://www.planetminecraft.com/server/XXXX/vote/" }
+    - { service: "MinecraftServers.org", name: "MinecraftServers.org", url: "https://minecraftservers.org/vote/XXXX" }
+    - { service: "TopG.org", name: "TopG", url: "https://topg.org/minecraft-servers/server-XXXX" }
+    - { service: "Minecraft-Server-List.com", name: "Minecraft Server List", url: "https://minecraft-server-list.com/server/XXXX/vote/" }
+
+# The webstore (CraftingStore). /store and /menu link here.
+store:
+  url: "https://fortfall.craftingstore.net"
+  monthly-goal: 100   # USD; when store purchases reach it, everyone online gets a Cosmetic Key
+  # Prices shown in /store (keep them equal to CraftingStore). Ranks use ranks.<group>.store-price.
+  # Empty = that package isn't sold, so it's hidden in /store.
+  prices:
+    bronze_rank: "5 USD"
+    silver_rank: "12 USD"
+    gold_rank: "25 USD"
+    cosmetic: "1 USD"
+    cosmetic-5: "3.50 USD"
+    cosmetic-10: ""
+    treasure: "2 USD"
+    treasure-5: ""
+    treasure-10: ""
+    raider: "3 USD"
+    raider-5: ""
+    raider-10: ""
+    starter-pack: ""
+  # Each package's own store page (open it on the store, click "More info", copy the address). Empty = the front page.
+  # Ranks use ranks.<group>.store-link.
+  links:
+    bronze_rank: "https://fortfall.craftingstore.net/package/1603639"
+    silver_rank: "https://fortfall.craftingstore.net/package/1603642"
+    gold_rank: "https://fortfall.craftingstore.net/package/1603645"
+    cosmetic: "https://fortfall.craftingstore.net/package/1603627"
+    cosmetic-5: "https://fortfall.craftingstore.net/package/1603630"
+    cosmetic-10: ""
+    treasure: "https://fortfall.craftingstore.net/package/1603633"
+    treasure-5: ""
+    treasure-10: ""
+    raider: "https://fortfall.craftingstore.net/package/1603636"
+    raider-5: ""
+    raider-10: ""
+    starter-pack: ""
+
+bounty:
+  min: 500                  # smallest bounty a player can place
+
+daily:
+  base: 500                 # day 1 of a streak
+  per-streak-day: 250       # extra per day in a row, up to day 7 (2,000)
+
+crown:
+  hint-minutes: 30          # how often everyone is told roughly where the Crown's Heart is
+  treasury-per-hour: 2500   # paid into the Crown holder's Heart Treasury
+
+starfall:
+  every-minutes: 120
+  min-players: 3          # fewer online: skipped, retried every 5 minutes
+  warning-minutes: 5
+  min-distance: 500       # from world spawn
+  max-distance: 3000
+  guards: 6               # elite Star Guardians (double health)
+  channel-seconds: 30     # taking damage or walking off resets it
+  despawn-minutes: 20
+  shards-min: 3
+  shards-max: 6
+  money-min: 5000
+  money-max: 15000
+
+# Spawners sold in /shop ($): the only AFK income. One spawner earns $240-540 an hour through its own sell menu
+# (less than active mining, ~$2-4k/h) and pays back in about 30 hours; a player must be within 64 blocks.
+# Pig is not sold: food sells for nothing.
+spawners:
+  chicken: 7500     # feathers: ~$240/h
+  cow: 7500         # leather: ~$240/h
+  zombie: 7500      # rotten flesh: ~$240/h
+  spider: 9000      # string + eyes: ~$300/h
+  skeleton: 15000   # bones + arrows: ~$480/h
+  creeper: 15000    # gunpowder: ~$480/h
+  blaze: 17000      # blaze rods: ~$540/h
+
+# Rare drops when a player kills the mob: item id -> chance (0..1). Farmable mobs (wither skeletons, raids) stay very rare.
+drops:
+  WITHER_SKELETON: { bloodfang: 0.001, breach_charge: 0.003 }
+  ELDER_GUARDIAN: { frostbite: 0.10, guardian_chestplate: 0.05 }
+  WARDEN: { windblade: 0.25, stormcaller: 0.15 }
+  PILLAGER: { stormcaller: 0.0005, raider_boots: 0.002 }
+  EVOKER: { raider_chestplate: 0.005 }
+
+# /rtp cooldown in seconds. Ranks are checked top to bottom (LuckPerms group); the first one the player is in wins.
+# Staff with ezrtp.bypass.cooldown have none. (EzRTP's own group cooldowns don't work, so FORTFALL enforces these.)
+rtp-cooldown:
+  default: 30
+  ranks:
+    emperor: 0
+    overlord: 0
+    titan: 0
+    legend: 3
+    elite: 5
+    vipplus: 10
+    vip: 20
+
+# X-ray alerts (on top of Paper's anti-xray). Staff with fortfall.xray.alerts are told when a player
+# mines this many separate veins of an ore within the window. 0 or missing = not tracked.
+xray:
+  window-minutes: 15
+  alert-cooldown-minutes: 5
+  thresholds:
+    diamond: 6
+    emerald: 4
+    ancient_debris: 5
+
+# /ranks menu: shows the ranks; they are sold only in the store (real money) or won from rank cases.
+# group = LuckPerms group; store-price = what the store charges (shown in-game).
+# Perks are conveniences, not combat power (GriefPrevention's combat timer blocks them mid-fight).
+ranks:
+  vip:
+    name: "<green><b>VIP"
+    icon: EMERALD
+    store-price: "3 USD"
+    store-link: "https://fortfall.craftingstore.net/package/1603600"
+    perks: ["[VIP] prefix", "2,000 claim blocks", "4 homes", "18 AH listings, 6 orders", "/rtp every 20s", "/craft /hat /ec"]
+  vipplus:
+    name: "<aqua><b>VIP+"
+    icon: DIAMOND
+    store-price: "6 USD"
+    store-link: "https://fortfall.craftingstore.net/package/1603603"
+    perks: ["[VIP+] prefix", "3,500 claim blocks", "6 homes", "30 AH listings, 10 orders", "/rtp every 10s", "/feed (5 min cooldown)", "/nick, colored chat", "Everything from VIP"]
+  elite:
+    name: "<light_purple><b>ELITE"
+    icon: AMETHYST_SHARD
+    store-price: "10 USD"
+    store-link: "https://fortfall.craftingstore.net/package/1603606"
+    perks: ["[Elite] prefix", "6,000 claim blocks", "8 homes", "40 AH listings, 15 orders", "/rtp every 5s", "/anvil /grindstone /stonecutter", "/smithingtable /loom /condense", "/ptime /pweather", "Everything from VIP+"]
+  legend:
+    name: "<gold><b>LEGEND"
+    icon: TOTEM_OF_UNDYING
+    store-price: "18 USD"
+    store-link: "https://fortfall.craftingstore.net/package/1603612"
+    perks: ["[Legend] prefix", "10,000 claim blocks", "10 homes", "50 AH listings, 20 orders", "/rtp every 3s", "/repair ($250, 10 min cooldown)", "/ext /disposal", "Chat formatting", "Everything from ELITE"]
+  titan:
+    name: "<dark_purple><b>TITAN"
+    icon: NETHER_STAR
+    store-price: "25 USD"
+    store-link: "https://fortfall.craftingstore.net/package/1603615"
+    perks: ["[Titan] prefix", "16,000 claim blocks", "15 homes", "64 AH listings, 30 orders", "/rtp with no cooldown", "/repair all ($1,000)", "Everything from LEGEND"]
+  overlord:
+    name: "<dark_aqua><b>OVERLORD"
+    icon: TRIDENT
+    store-price: "35 USD"
+    store-link: "https://fortfall.craftingstore.net/package/1603618"
+    perks: ["[Overlord] prefix", "22,000 claim blocks", "20 homes", "80 AH listings, 40 orders", "Weekly kit with Treasure + Raider keys", "Everything from TITAN"]
+  emperor:
+    name: "<gold><b>EMPEROR"
+    icon: DRAGON_HEAD
+    store-price: "50 USD"
+    store-link: "https://fortfall.craftingstore.net/package/1603621"
+    perks: ["[Emperor] gold prefix", "30,000 claim blocks", "25 homes", "100 AH listings, 50 orders", "Weekly kit with Treasure, Raider + Cosmetic keys", "Everything from OVERLORD"]

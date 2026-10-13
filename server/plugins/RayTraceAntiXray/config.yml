@@ -1,0 +1,51 @@
+# FORTFALL: line-of-sight anti-xray on top of Paper engine-mode 1 (config/paper-world-defaults.yml).
+# Exposed valuables and storage stay hidden until a player could actually see them.
+settings:
+  anti-xray:
+    update-ticks: 1
+    ms-per-ray-trace-tick: 50
+    ray-trace-threads: 2
+world-settings:
+  default:
+    anti-xray:
+      ray-trace: true
+      # true also traces from the F5 camera (about 3x the CPU).
+      ray-trace-third-person: false
+      ray-trace-distance: 80.0
+      rehide-blocks: true
+      rehide-distance: 76.0
+      section-leap: false
+      # Raised from 60 so storage rooms full of chests stay hidden.
+      max-ray-trace-block-count-per-chunk: 150
+      ray-trace-blocks:
+      - diamond_ore
+      - deepslate_diamond_ore
+      - emerald_ore
+      - deepslate_emerald_ore
+      - gold_ore
+      - deepslate_gold_ore
+      - lapis_ore
+      - deepslate_lapis_ore
+      - ancient_debris
+      - chest
+      - trapped_chest
+      - barrel
+      - ender_chest
+      - spawner
+      - shulker_box
+      - white_shulker_box
+      - orange_shulker_box
+      - magenta_shulker_box
+      - light_blue_shulker_box
+      - yellow_shulker_box
+      - lime_shulker_box
+      - pink_shulker_box
+      - gray_shulker_box
+      - light_gray_shulker_box
+      - cyan_shulker_box
+      - purple_shulker_box
+      - blue_shulker_box
+      - brown_shulker_box
+      - green_shulker_box
+      - red_shulker_box
+      - black_shulker_box

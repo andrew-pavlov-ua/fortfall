@@ -1,0 +1,55 @@
+# FORTFALL sell prices for /sell and /sellgui, whole dollars only.
+# Rule: the server buys what takes manual work: mining by hand (diamonds carry it: ~$2-4k per active hour) and crafting.
+# Crafted goods pay their inputs plus ~10% (diamond/netherite) or ~50% (iron/gold, valued low since farms make them).
+# Enchanted or damaged gear never sells (villagers trade enchanted gear for farmed emeralds); no diamond hoe: toolsmiths sell it plain.
+# Raw stuff a vanilla AFK farm can produce (iron, gold, redstone, emeralds, crops, wood, mob drops) is NOT bought here:
+# trade it with players on /ah and /order. The only AFK income is spawners (bought for a lot in /shop, sold via their own menu).
+# Keys are material names WITHOUT underscores (ironingot): that is how Essentials looks them up.
+worth:
+  diamond: 80
+  diamondblock: 720
+  ancientdebris: 150
+  netheritescrap: 150
+  netheriteingot: 600
+  netheriteblock: 5400
+  coal: 2
+  coalblock: 18
+  lapislazuli: 2
+  lapisblock: 18
+  quartz: 1
+  quartzblock: 4
+  # crafted goods
+  diamondsword: 176
+  diamondpickaxe: 264
+  diamondaxe: 264
+  diamondshovel: 88
+  diamondhelmet: 440
+  diamondchestplate: 704
+  diamondleggings: 616
+  diamondboots: 352
+  netheritesword: 836
+  netheritepickaxe: 924
+  netheriteaxe: 924
+  netheriteshovel: 748
+  netheritehoe: 836
+  netheritehelmet: 1100
+  netheritechestplate: 1364
+  netheriteleggings: 1276
+  netheriteboots: 1012
+  ironhelmet: 2
+  ironchestplate: 3
+  ironleggings: 3
+  ironboots: 2
+  ironpickaxe: 1
+  ironsword: 1
+  ironaxe: 1
+  anvil: 12
+  cauldron: 3
+  hopper: 2
+  minecart: 2
+  compass: 2
+  clock: 2
+  goldenapple: 3
+  bookshelf: 2
+  enchantingtable: 180
+  jukebox: 90

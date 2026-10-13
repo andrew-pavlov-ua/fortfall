@@ -1,0 +1,21 @@
+# EzRTP cooldowns are 0: per-rank /rtp cooldowns live in fortfall-core (rtp-cooldown in its config),
+# because EzRTP reads "group.vip" keys as nested sections and never applies them.
+rtp-limits:
+  default:
+    cooldown-seconds: 0
+    daily-limit: -1
+    weekly-limit: -1
+    cost: 0.0
+  worlds:
+    world:
+      default:
+        cooldown-seconds: 0
+        daily-limit: -1
+        weekly-limit: -1
+        cost: 0.0
+  bypass-permissions:
+    - ezrtp.bypass.cooldown
+    - ezrtp.bypass.limit
+
+  # Allow players to open the RTP GUI even when on cooldown.
+  allow-gui-during-cooldown: false  # true makes /rtp skip the cooldown check (GUI is off)

@@ -1,0 +1,12 @@
+# Keys are permission nodes; highest matching value wins. Default (no node) = default-max-auctions (9).
+# Granted via LuckPerms: vip 18, vipplus/staff 30, elite 40, legend 50, titan 64, overlord 80, emperor 100
+auction-slots:
+  auctionhouse.slots.18: 18
+  auctionhouse.slots.30: 30
+  auctionhouse.slots.40: 40
+  auctionhouse.slots.50: 50
+  auctionhouse.slots.64: 64
+  auctionhouse.slots.80: 80
+  auctionhouse.slots.100: 100
+bin-auction-duration:
+bid-auction-duration:

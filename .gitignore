@@ -1,0 +1,7 @@
+.cache/
+.e2e/
+fortfall-core/build/
+fortfall-core/.gradle/
+fortfall-core/bin/
+*.log
+.DS_Store

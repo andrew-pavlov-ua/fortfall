@@ -1,0 +1,830 @@
+{
+  "groups": {
+    "default": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.0",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.0.&8[&7Player&8] &7",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.spawn",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.home",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.delhome",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tpa",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tpahere",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tpaccept",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tpdeny",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tpacancel",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.warp",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.warp.list",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.warps.*",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.msg",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.reply",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.back",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.back.ondeath",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kit",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.balance",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.pay",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.balancetop",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sell",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sell.hand",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.worth",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.help",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.list",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.motd",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.rules",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.ignore",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.afk",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.seen",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.mail",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.mail.send",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.me",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.ah",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "donutorders.use",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "ezrtp.use",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "griefprevention.claims",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "authme.player.login",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "authme.player.register",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "authme.player.logout",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "authme.player.changepassword",
+          "value": true
+        }
+      ]
+    },
+    "vip": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.10",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.10.&8[&aVIP&8] &a",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.default",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.vip",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.slots.18",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.workbench",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.hat",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.enderchest",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kits.vip",
+          "value": true
+        }
+      ]
+    },
+    "vipplus": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.20",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.20.&8[&bVIP+&8] &b",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.vip",
+          "value": true
+        },
+        {
+          "type": "display_name",
+          "key": "displayname.VIP+",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.vipplus",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.slots.30",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.feed",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.nick",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.nick.color",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.chat.color",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kits.vipplus",
+          "value": true
+        }
+      ]
+    },
+    "elite": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.30",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.30.&8[&dElite&8] &d",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.vipplus",
+          "value": true
+        },
+        {
+          "type": "display_name",
+          "key": "displayname.Elite",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.elite",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.slots.40",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.anvil",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.grindstone",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.stonecutter",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.smithingtable",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.loom",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.cartographytable",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.condense",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.ptime",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.pweather",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kits.elite",
+          "value": true
+        }
+      ]
+    },
+    "legend": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.40",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.40.&8[&6Legend&8] &6",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.elite",
+          "value": true
+        },
+        {
+          "type": "display_name",
+          "key": "displayname.Legend",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.legend",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.slots.50",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.repair",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.ext",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.disposal",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.chat.format",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.nick.format",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kits.legend",
+          "value": true
+        }
+      ]
+    },
+    "titan": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.50",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.50.&8[&5Titan&8] &5",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.legend",
+          "value": true
+        },
+        {
+          "type": "display_name",
+          "key": "displayname.Titan",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.titan",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.slots.64",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.repair.all",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kits.titan",
+          "value": true
+        }
+      ]
+    },
+    "helper": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.100",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.100.&8[&eHelper&8] &e",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.vipplus",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.staff",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "ezrtp.bypass.cooldown",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "ezrtp.bypass.limit",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.mute",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kick",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tempban",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.vanish",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "tab.staff",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "fortfall.xray.alerts",
+          "value": true
+        }
+      ]
+    },
+    "mod": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.200",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.200.&8[&9Mod&8] &9",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.helper",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.ban",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.unban",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.invsee",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tp",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.tphere",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "griefprevention.ignoreclaims",
+          "value": true
+        }
+      ]
+    },
+    "admin": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.300",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.300.&8[&cAdmin&8] &c",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.mod",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.gamemode",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.gamemode.*",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.eco",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.give",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.setspawn",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.setwarp",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "griefprevention.adminclaims",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "fortfall.spawn.build",
+          "value": true
+        }
+      ]
+    },
+    "owner": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.1000",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.1000.&8[&4Owner&8] &4",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.admin",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "*",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "luckperms.log.notify",
+          "value": false
+        }
+      ]
+    },
+    "overlord": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.60",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.60.&8[&3Overlord&8] &3",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.titan",
+          "value": true
+        },
+        {
+          "type": "display_name",
+          "key": "displayname.Overlord",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.overlord",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.slots.80",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kits.overlord",
+          "value": true
+        }
+      ]
+    },
+    "emperor": {
+      "nodes": [
+        {
+          "type": "weight",
+          "key": "weight.70",
+          "value": true
+        },
+        {
+          "type": "prefix",
+          "key": "prefix.70.&8[&6&lEmperor&8] &6",
+          "value": true
+        },
+        {
+          "type": "inheritance",
+          "key": "group.overlord",
+          "value": true
+        },
+        {
+          "type": "display_name",
+          "key": "displayname.Emperor",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.sethome.multiple.emperor",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "auctionhouse.slots.100",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "essentials.kits.emperor",
+          "value": true
+        }
+      ]
+    }
+  },
+  "tracks": {
+    "donor": {
+      "groups": [
+        "default",
+        "vip",
+        "vipplus",
+        "elite",
+        "legend",
+        "titan",
+        "overlord",
+        "emperor"
+      ]
+    },
+    "staff": {
+      "groups": [
+        "helper",
+        "mod",
+        "admin",
+        "owner"
+      ]
+    }
+  },
+  "users": {}
+}
