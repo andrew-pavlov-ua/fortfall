@@ -338,7 +338,7 @@ footer a { color: var(--dim); }
         <article class="tile s2">
           <svg class="ico"><use href="#i-coins"/></svg>
           <h3>A real economy</h3>
-          <p>Everyone starts at $0. The server buys what you mine and craft by hand, and prices dip when lots of one item is sold.</p>
+          <p>Everyone starts at $0. The server buys what you mine and craft by hand, and prices dip when lots of one item is sold. While the server is young, a Starter Market sells blocks and food.</p>
           <ul class="mini"><li>Diamond<b>$80</b></li><li>Netherite scrap<b>$150</b></li><li>Diamond sword<b>$176</b></li></ul>
         </article>
         <article class="tile s2">
@@ -349,7 +349,7 @@ footer a { color: var(--dim); }
         <article class="tile s2 raid">
           <svg class="ico"><use href="#i-bomb"/></svg>
           <h3>Raid tools</h3>
-          <p>Breach Charges blow through Reinforced Obsidian. Claim Alarms warn you about intruders. Four custom weapons, including Bloodfang, which heals you as you hit.</p>
+          <p>Breach Charges blow through Reinforced Obsidian, tiers I to V. Claim Alarms warn you about intruders. Four custom weapons, including Bloodfang, which heals you as you hit.</p>
         </article>
         <article class="tile s3">
           <svg class="ico"><use href="#i-key"/></svg>
@@ -629,9 +629,9 @@ function tablist(list, show) {
 // ---- stages ----
 const STEPS = [
   ["Land", "Step through the portal", "Everyone starts in the capital. Walk into the portal in the keep and you land at a random spot in the wild, away from other players.",
-    ["Your first claim is free: dig with a golden shovel to mark it.", "The Starter Journey pays you for each first step, $5,850 in total.", "Bedrock and Java players share the same world."]],
+    ["Your first claim is free: right-click two opposite corners with a golden shovel, one low and one high. That sets how high it's protected (change it with /claim height and /claim deep).", "The Starter Journey pays you for each first step, $5,850 in total.", "Bedrock and Java players share the same world."]],
   ["Fortify", "Build walls and plant a Heart", "Your Fortress Heart is your bank. It keeps a share of everything you earn, pays 1% interest a day and speeds up your spawners.",
-    ["Upgrade it to level V: each level adds claim blocks and makes it slower to crack.", "Reinforced Obsidian takes three Breach Charges to break.", "Claim Alarms ping you when someone walks in."]],
+    ["Upgrade it to level V: each level adds claim blocks and makes it slower to crack.", "Reinforced Obsidian tiers I to V take 3 to 14 Breach Charges, but only up to your Heart's level.", "Claim Alarms ping you when someone walks in."]],
   ["Earn", "Mine, craft, trade", "The server buys hand-mined and hand-crafted goods with no limit. Farmed goods are traded between players.",
     ["Spawners earn $240 to $540 an hour while you're within 64 blocks.", "List items on the auction house or post buy orders.", "Claim /daily: up to $2,000 on a 7-day streak."]],
   ["Raid", "Crack someone's Heart", "Breach a base, reach the Heart and hold it. Crack it before the owner stops you and you take a share of its Treasury.",
@@ -649,15 +649,15 @@ function showStep(i) {
 showStep(0);
 
 // ---- store: keep in sync with STORE-CATALOG.md and the FortfallCore config ----
-const BASE = { claims: 0, homes: 2, listings: 9, orders: 3 };
+const BASE = { claims: 2500, homes: 2, listings: 9, orders: 3 };
 const RANKS = [
-  { id: "vip", name: "VIP", color: "#7fd36b", price: 3, pkg: 1603600, claims: 2000, homes: 4, listings: 18, orders: 6, rtp: "20s", tag: "Your first step up.", perks: ["/craft, /hat and /ec anywhere", "[VIP] tag in chat and tab", "Weekly VIP kit"] },
-  { id: "vipplus", name: "VIP+", color: "#6fd6e0", price: 6, pkg: 1603603, claims: 3500, homes: 6, listings: 30, orders: 10, rtp: "10s", tag: "More of everything.", perks: ["/feed and /nick", "Colored chat", "Weekly VIP+ kit"] },
-  { id: "elite", name: "Elite", color: "#e58be8", price: 10, pkg: 1603606, claims: 6000, homes: 8, listings: 40, orders: 15, rtp: "5s", tag: "For serious builders.", perks: ["Portable anvil, grindstone, smithing table, loom and stonecutter", "/ptime and /pweather", "Weekly Elite kit"] },
-  { id: "legend", name: "Legend", color: "#f0a640", price: 18, pkg: 1603612, claims: 10000, homes: 10, listings: 50, orders: 20, rtp: "3s", tag: "Known across the realm.", perks: ["/repair for $250", "/ext, /disposal and chat formatting", "Weekly Legend kit"] },
-  { id: "titan", name: "Titan", color: "#c08fe6", price: 25, pkg: 1603615, claims: 16000, homes: 15, listings: 64, orders: 30, rtp: "none", tag: "A force on the server.", perks: ["/repair all for $1,000", "Weekly Titan kit"] },
-  { id: "overlord", name: "Overlord", color: "#4cc3bd", price: 35, pkg: 1603618, claims: 22000, homes: 20, listings: 80, orders: 40, rtp: "none", tag: "Rules from the shadows.", perks: ["Weekly kit with a Treasure Key and a Raider Key"] },
-  { id: "emperor", name: "Emperor", color: "#ffc94a", price: 50, pkg: 1603621, claims: 30000, homes: 25, listings: 100, orders: 50, rtp: "none", tag: "The highest rank of the empire.", perks: ["Gold [Emperor] tag", "Weekly kit with 2 Treasure Keys, a Raider Key and a Cosmetic Key"] },
+  { id: "vip", name: "VIP", color: "#7fd36b", price: 3, pkg: 1603600, claims: 3500, homes: 4, listings: 18, orders: 6, rtp: "20s", tag: "Your first step up.", perks: ["/craft, /hat and /ec anywhere", "[VIP] tag in chat and tab", "Weekly VIP kit"] },
+  { id: "vipplus", name: "VIP+", color: "#6fd6e0", price: 6, pkg: 1603603, claims: 5000, homes: 6, listings: 30, orders: 10, rtp: "10s", tag: "More of everything.", perks: ["/feed and /nick", "Colored chat", "Weekly VIP+ kit"] },
+  { id: "elite", name: "Elite", color: "#e58be8", price: 10, pkg: 1603606, claims: 7500, homes: 8, listings: 40, orders: 15, rtp: "5s", tag: "For serious builders.", perks: ["Portable anvil, grindstone, smithing table, loom and stonecutter", "/ptime and /pweather", "Weekly Elite kit"] },
+  { id: "legend", name: "Legend", color: "#f0a640", price: 18, pkg: 1603612, claims: 11500, homes: 10, listings: 50, orders: 20, rtp: "3s", tag: "Known across the realm.", perks: ["/repair for $250", "/ext, /disposal and chat formatting", "Weekly Legend kit"] },
+  { id: "titan", name: "Titan", color: "#c08fe6", price: 25, pkg: 1603615, claims: 17500, homes: 15, listings: 64, orders: 30, rtp: "none", tag: "A force on the server.", perks: ["/repair all for $1,000", "Weekly Titan kit"] },
+  { id: "overlord", name: "Overlord", color: "#4cc3bd", price: 35, pkg: 1603618, claims: 23500, homes: 20, listings: 80, orders: 40, rtp: "none", tag: "Rules from the shadows.", perks: ["Weekly kit with a Treasure Key and a Raider Key"] },
+  { id: "emperor", name: "Emperor", color: "#ffc94a", price: 50, pkg: 1603621, claims: 31500, homes: 25, listings: 100, orders: 50, rtp: "none", tag: "The highest rank of the empire.", perks: ["Gold [Emperor] tag", "Weekly kit with 2 Treasure Keys, a Raider Key and a Cosmetic Key"] },
 ];
 const MAX = RANKS.at(-1);
 const ladder = $("#ladder"), rankPanel = $("#rank-panel");

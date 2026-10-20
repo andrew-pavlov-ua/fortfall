@@ -56,10 +56,32 @@ sed -i -E "s/^(server-port|query.port)=.*/\1=$PORT/" "$SERVER/server.properties"
 mkdir -p "$SERVER/plugins/LuckPerms"
 gzip -c "$ROOT/luckperms/roles.json" > "$SERVER/plugins/LuckPerms/roles.json.gz" # lp import only reads gzip
 echo eula=true > "$SERVER/eula.txt"
+# Behind a plain TCP tunnel (ngrok) every player shares one IP: AuthMe's per-IP limit and IP sessions must loosen.
+# `touch ~/papermc/.ngrok` to keep this on every deploy. A real host (HOSTING.md) must NOT have this file:
+# it is off by default, and the strict public-IP settings in the overlay apply.
+if [[ -f "$SERVER/.ngrok" ]]; then
+  log "ngrok mode: AuthMe sessions, per-IP limits and IP tempban off, no alt-account list"
+  python3 - "$SERVER/plugins/AuthMe/config.yml" <<'PY'
+import sys,re;p=sys.argv[1];s=open(p).read()
+i=s.index('    sessions:');j=s.index('enabled: true',i);s=s[:j]+'enabled: false'+s[j+13:]
+s=re.sub(r'maxRegPerIp: \d+','maxRegPerIp: 10',s,count=1)
+s=re.sub(r'(maxLoginPerIp|maxJoinPerIp): \d+',r'\1: 0',s)
+s=s.replace('enableTempban: true','enableTempban: false') # one wrong password would ban everyone
+s=s.replace('displayOtherAccounts: true','displayOtherAccounts: false') # everyone shares one IP: the alt list is noise
+open(p,'w').write(s)
+PY
+  # The tunnel delivers movement packets in bursts, which Grim reads as Timer cheats and pulls players back.
+  if [[ -f "$SERVER/plugins/GrimAC/config.yml" ]]; then
+    log "ngrok mode: Grim timer tolerance 120 -> 400 ms"
+    sed -i -E '/^TimerA:/,/^[A-Za-z]/ s/^(    drift:) 120$/\1 400/' "$SERVER/plugins/GrimAC/config.yml"
+  fi
+fi
 
 cat > "$SERVER/start.sh" <<'EOF'
 #!/usr/bin/env bash
-# Aikar's flags minus the ones Java 27 removed, 6G. Change MEM to taste.
+# Aikar's flags minus the ones Java 27 removed.
+# MEM = server memory. Leave ~1.5 GB for the system: 4 GB host -> MEM=2500M, 8 GB -> 6G, 16 GB -> 12G.
+# Set it per run (MEM=4G ./start.sh) or in fortfall.service (Environment=MEM=...).
 cd "$(dirname "$0")"
 MEM="${MEM:-6G}"
 exec java -Xms$MEM -Xmx$MEM -XX:+UseG1GC -XX:MaxGCPauseMillis=200 \

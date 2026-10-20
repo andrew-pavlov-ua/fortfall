@@ -94,11 +94,6 @@
         },
         {
           "type": "permission",
-          "key": "essentials.back.ondeath",
-          "value": true
-        },
-        {
-          "type": "permission",
           "key": "essentials.kit",
           "value": true
         },
@@ -585,6 +580,21 @@
           "type": "permission",
           "key": "fortfall.xray.alerts",
           "value": true
+        },
+        {
+          "type": "permission",
+          "key": "grim.alerts",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "grim.alerts.enable-on-join",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "grim.brand",
+          "value": true
         }
       ]
     },
@@ -633,6 +643,11 @@
         {
           "type": "permission",
           "key": "griefprevention.ignoreclaims",
+          "value": true
+        },
+        {
+          "type": "permission",
+          "key": "grim.profile",
           "value": true
         }
       ]
@@ -721,6 +736,36 @@
         {
           "type": "permission",
           "key": "luckperms.log.notify",
+          "value": false
+        },
+        {
+          "type": "permission",
+          "key": "fortfall.orders.classic",
+          "value": false
+        },
+        {
+          "type": "permission",
+          "key": "grim.exempt",
+          "value": false
+        },
+        {
+          "type": "permission",
+          "key": "grim.disabled",
+          "value": false
+        },
+        {
+          "type": "permission",
+          "key": "grim.nosetback",
+          "value": false
+        },
+        {
+          "type": "permission",
+          "key": "grim.nomodifypacket",
+          "value": false
+        },
+        {
+          "type": "permission",
+          "key": "grim.verbose.enable-on-join",
           "value": false
         }
       ]

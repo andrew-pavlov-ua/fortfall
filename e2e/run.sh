@@ -31,7 +31,7 @@ cp "$W"/via/*.jar "$E/plugins/"
 python3 - "$E/plugins/AuthMe/config.yml" <<'PY'
 import sys,re;p=sys.argv[1];s=open(p).read()
 i=s.index('preJoin:');j=s.index('enable: true',i);s=s[:j]+'enable: false'+s[j+12:]
-s=re.sub(r'(loginTimeout|registerTimeout): 30\b',r'\1: 180',s);s=s.replace('maxRegPerIp: 1','maxRegPerIp: 0')
+s=re.sub(r'(loginTimeout|registerTimeout): 30\b',r'\1: 180',s);s=re.sub(r'(maxRegPerIp|maxLoginPerIp|maxJoinPerIp): \d+',r'\1: 0',s);s=s.replace('enableTempban: true','enableTempban: false')
 open(p,'w').write(s)
 PY
 # Votifier's port must not clash with a live server on the same machine.
@@ -44,4 +44,4 @@ SERVER_PID=$! # start.sh execs java, so this is the server
 for _ in $(seq 1 90); do grep -q 'Done (' "$E/run.log" && break; sleep 2; done
 sleep 5
 node "$ROOT/e2e/bedrock_ping.js"
-DEPS="$W/deps" FIFO="$E/console.fifo" timeout 600 node "$ROOT/e2e/test.js" 2>&1 | grep -v -E '^\s*at '
+DEPS="$W/deps" FIFO="$E/console.fifo" timeout 900 node "$ROOT/e2e/test.js" 2>&1 | grep -v -E '^\s*at '

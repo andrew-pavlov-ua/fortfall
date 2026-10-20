@@ -59,7 +59,7 @@ public final class DailyReward implements Listener {
         }
         int day = nextStreak(data.getInt(id + ".streak"), data.getLong(id + ".last"), now);
         double amount = reward(day, plugin.getConfig().getDouble("daily.base", 500), plugin.getConfig().getDouble("daily.per-streak-day", 250));
-        plugin.economy().depositPlayer(player, amount);
+        plugin.hearts().untaxed(() -> plugin.economy().depositPlayer(player, amount)); // a gift, like votes and the Journey
         data.set(id + ".last", now);
         data.set(id + ".streak", day);
         save();

@@ -102,11 +102,12 @@ public final class MainMenu {
         var heart = plugin.hearts().store().of(player.getUniqueId());
         if (heart != null) {
             menu.set(28, item(Material.LODESTONE, "<gold><b>My Fortress Heart", "Level " + io.github.andrew_pavlov_ua.fortfall.heart.FortressHearts.roman(heart.level)
-                    + ", Treasury " + plugin.hearts().format(heart.treasury), "Upgrade, deposit, withdraw"),
+                    + ", Treasury " + plugin.hearts().format(heart.treasury), "Upgrade, deposit, withdraw",
+                    "", "<gray>Your strongest Heart. /heart opens the", "<gray>Heart of the claim you stand in."),
                     p -> io.github.andrew_pavlov_ua.fortfall.heart.HeartMenu.open(plugin, plugin.hearts(), p, heart));
         } else {
             menu.set(28, item(Material.LODESTONE, "<gold><b>Fortress Heart", "Your base's soul: a Treasury, bonuses,",
-                    "and a target for raiders.", "", "Craft it from Star Shards (see /recipes)", "or buy one on /ah. Place it in your claim."), p -> {});
+                    "and a target for raiders. One per claim.", "", "Craft it: diamonds, gold blocks and obsidian", "around a lodestone (/recipes), or buy one", "on /ah. Then place it in your claim."), p -> run(p, "recipes"));
         }
         double balance = plugin.economy() == null ? 0 : plugin.economy().getBalance(player);
         String money = plugin.economy() == null ? "?" : plugin.economy().format(balance);

@@ -22,6 +22,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
@@ -30,6 +31,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.NamespacedKey;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -41,6 +44,8 @@ import java.util.UUID;
  * Raid rules on top of GriefPrevention (configured with BlockClaimExplosions=false):
  * admin claims are immune to all explosions, player claims only to non-TNT explosions.
  * TNT placed where the claim forbids building is primed instead of placed, so raiders can push inward.
+ * Reinforced Obsidian has tiers I-V, but a tier only counts up to the level of the Heart guarding the claim.
+ * Charges are the only way through someone's walls; the Mason's Pickaxe is a building tool.
  */
 public final class RaidListener implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
@@ -60,6 +65,29 @@ public final class RaidListener implements Listener {
         this.store = new BlockStore(plugin);
         this.breachKey = new NamespacedKey(plugin, "breach");
         this.hitsKey = new NamespacedKey(plugin, "breach_hits");
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> plugin.getServer().getWorlds()
+                .forEach(world -> java.util.Arrays.stream(world.getLoadedChunks()).forEach(this::upkeep)), 1200L, 72_000L);
+    }
+
+    /** Chunks that were unloaded catch up on upkeep as soon as someone comes near. */
+    @EventHandler
+    public void onChunkLoad(org.bukkit.event.world.ChunkLoadEvent event) {
+        upkeep(event.getChunk());
+    }
+
+    private void upkeep(org.bukkit.Chunk chunk) {
+        if (plugin.hearts() == null) {
+            return; // a chunk loaded while the plugin is still starting
+        }
+        long now = System.currentTimeMillis();
+        long every = plugin.hearts().upkeepHours() * 3_600_000L;
+        store.in(REINFORCED, chunk).forEach((block, raw) -> {
+            Reinforced state = Reinforced.parse(raw);
+            Reinforced kept = state.upkeep(guardLevel(block, state) > 0, now, every);
+            if (!kept.equals(state)) {
+                store.set(REINFORCED, block, kept.encode());
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -72,7 +100,7 @@ public final class RaidListener implements Listener {
             if (!event.isCancelled()) {
                 String value = type == CustomItem.CLAIM_ALARM
                         ? player.getUniqueId().toString()
-                        : new Reinforced(player.getUniqueId(), plugin.getConfig().getInt("reinforced-obsidian.hits", 3)).encode();
+                        : new Reinforced(player.getUniqueId(), items.tier(event.getItemInHand()), 0).encode();
                 store.set(type.id(), block, value);
             }
             return;
@@ -146,21 +174,38 @@ public final class RaidListener implements Listener {
         Player player = event.getPlayer();
         String reinforced = store.get(REINFORCED, block);
         if (reinforced != null) {
-            if (!Reinforced.parse(reinforced).owner().equals(player.getUniqueId()) && !player.hasPermission("fortfall.admin")) {
+            Reinforced state = Reinforced.parse(reinforced);
+            if (!state.owner().equals(player.getUniqueId()) && !player.hasPermission("fortfall.admin")) {
                 event.setCancelled(true);
-                player.sendActionBar(MM.deserialize("<red>Reinforced. Only a Breach Charge can break this."));
+                player.sendActionBar(MM.deserialize("<red>Reinforced. Only Breach Charges can break this."));
                 return;
             }
-            dropAs(event, CustomItem.REINFORCED_OBSIDIAN);
+            long lock = plugin.getConfig().getLong("reinforced-obsidian.repair-lock-minutes", 10) * 60_000L;
+            if (state.repairLocked(System.currentTimeMillis(), lock)) {
+                event.setCancelled(true);
+                long minutes = (lock - (System.currentTimeMillis() - state.hitAt())) / 60_000 + 1;
+                player.sendActionBar(MM.deserialize("<red>Hit by a charge recently: you can pick it up in " + minutes + " min."));
+                return;
+            }
+            dropAs(event, CustomItem.REINFORCED_OBSIDIAN, state.tier());
         } else if (store.get(ALARM, block) != null) {
-            dropAs(event, CustomItem.CLAIM_ALARM);
+            dropAs(event, CustomItem.CLAIM_ALARM, 1);
         }
     }
 
-    private void dropAs(BlockBreakEvent event, CustomItem type) {
+    /** Mason's Pickaxe digs obsidian faster: Haste that grows with its tier, refreshed each time a block is started. */
+    @EventHandler(ignoreCancelled = true)
+    public void onDig(BlockDamageEvent event) {
+        ItemStack tool = event.getItemInHand();
+        if (items.of(tool) == CustomItem.SIEGE_PICKAXE && breakable().contains(event.getBlock().getType().name())) {
+            event.getPlayer().addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 200, items.tier(tool) * 2 - 1, true, false, false));
+        }
+    }
+
+    private void dropAs(BlockBreakEvent event, CustomItem type, int tier) {
         store.remove(type.id(), event.getBlock());
         event.setDropItems(false);
-        event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), items.create(type, 1));
+        event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), items.create(type, 1, tier));
     }
 
     /** Admin claims lose nothing; player claims only lose blocks to raid explosions; alarms are blast-proof. */
@@ -186,7 +231,7 @@ public final class RaidListener implements Listener {
     private void breach(Location center, int hits, Player bomber) {
         FileConfiguration config = plugin.getConfig();
         int radius = config.getInt("breach-charge.radius", 3);
-        List<String> breakable = config.getStringList("breach-charge.breakable");
+        List<String> breakable = breakable();
         for (int x = -radius; x <= radius; x++) {
             for (int y = -radius; y <= radius; y++) {
                 for (int z = -radius; z <= radius; z++) {
@@ -206,31 +251,60 @@ public final class RaidListener implements Listener {
                         block.breakNaturally();
                         continue;
                     }
-                    Reinforced next = Reinforced.parse(raw);
-                    for (int i = 0; i < hits; i++) {
-                        next = next.hit();
-                    }
-                    if (next.destroyed()) {
-                        store.remove(REINFORCED, block);
-                        if (bomber != null) {
-                            plugin.titles().award(bomber.getUniqueId(), io.github.andrew_pavlov_ua.fortfall.titles.Titles.Kind.DEMOLITIONIST);
-                        }
-                        block.setType(Material.AIR);
-                    } else {
-                        store.set(REINFORCED, block, next.encode());
-                        block.getWorld().spawnParticle(Particle.BLOCK_CRUMBLE, block.getLocation().add(0.5, 0.5, 0.5), 20, block.getBlockData());
-                    }
+                    hit(block, Reinforced.parse(raw).hit(hits, System.currentTimeMillis()), bomber);
                 }
             }
         }
     }
 
+    private void hit(Block block, Reinforced next, @org.jetbrains.annotations.Nullable Player raider) {
+        List<Integer> tierHits = plugin.getConfig().getIntegerList("reinforced-obsidian.tier-hits");
+        int level = guardLevel(block, next);
+        if (next.destroyed(tierHits, level)) {
+            store.remove(REINFORCED, block);
+            if (raider != null) {
+                plugin.titles().award(raider.getUniqueId(), io.github.andrew_pavlov_ua.fortfall.titles.Titles.Kind.DEMOLITIONIST);
+            }
+            block.setType(Material.AIR);
+            return;
+        }
+        store.set(REINFORCED, block, next.encode());
+        block.getWorld().spawnParticle(Particle.BLOCK_CRUMBLE, block.getLocation().add(0.5, 0.5, 0.5), 20, block.getBlockData());
+        if (raider != null) {
+            raider.sendActionBar(MM.deserialize("<gray>Reinforced Obsidian " + roman(Reinforced.effectiveTier(next.tier(), level))
+                    + ": <white>" + next.hitsLeft(tierHits, level) + "</white> hits left"));
+        }
+    }
+
+    /** Level of the Heart guarding the block: the claim owner's, or the block owner's outside claims. 0 = no Heart. */
+    private int guardLevel(Block block, Reinforced state) {
+        Claim claim = claimAt(block.getLocation());
+        var heart = claim != null ? plugin.hearts().heartIn(claim) : plugin.hearts().store().of(state.owner());
+        return heart == null ? 0 : heart.level;
+    }
+
+    private List<String> breakable() {
+        return plugin.getConfig().getStringList("breach-charge.breakable");
+    }
+
+    private static String roman(int level) {
+        return io.github.andrew_pavlov_ua.fortfall.heart.FortressHearts.roman(level);
+    }
+
     private void ringAlarms(Location at) {
         long now = System.currentTimeMillis();
         long cooldown = plugin.getConfig().getLong("claim-alarm.cooldown-seconds", 30) * 1000;
-        store.near(ALARM, at, plugin.getConfig().getInt("claim-alarm.radius", 24)).forEach((block, owner) -> {
+        int radius = plugin.getConfig().getInt("claim-alarm.radius", 24);
+        int perLevel = plugin.getConfig().getInt("claim-alarm.radius-per-heart-level", 8);
+        store.near(ALARM, at, radius + perLevel * plugin.hearts().rules().maxLevel()).forEach((block, owner) -> {
             if (block.getType() != Material.BELL) {
                 store.remove(ALARM, block); // moved or replaced by other means
+                return;
+            }
+            var claimHeart = plugin.hearts().heartAt(block.getLocation());
+            var heart = claimHeart != null ? claimHeart : plugin.hearts().store().of(UUID.fromString(owner)); // the Heart of the bell's claim
+            int reach = radius + perLevel * (heart == null ? 0 : heart.level); // a bigger Heart hears further
+            if (block.getLocation().distanceSquared(at) > (double) reach * reach) {
                 return;
             }
             if (alarmCooldowns.getOrDefault(block, 0L) > now) {

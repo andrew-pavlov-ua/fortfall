@@ -62,9 +62,11 @@ public final class Crown {
         return holder;
     }
 
-    /** Strongest first. */
+    /** Strongest first, one Heart per owner (their strongest), so a player with Hearts in several claims is listed once. */
     public List<Heart> ranking() {
-        return plugin.hearts().store().all().stream().sorted(Comparator.comparingLong((Heart h) -> power(h)).reversed()).toList();
+        java.util.Set<UUID> seen = new java.util.HashSet<>();
+        return plugin.hearts().store().all().stream().sorted(Comparator.comparingLong((Heart h) -> power(h)).reversed())
+                .filter(h -> seen.add(h.owner)).toList();
     }
 
     private void tick() {
@@ -142,6 +144,17 @@ public final class Crown {
         lastHintAt = System.currentTimeMillis();
         Bukkit.broadcast(MM.deserialize("<gold>👑 Crown hunt:</gold> <yellow>" + name(heart.owner) + "'s</yellow> <gray>Heart is " + lastHint
                 + " (give or take 125 blocks). Its Treasury holds <green>" + plugin.hearts().format(heart.treasury) + "</green>."));
+    }
+
+    /** Admin test menu: announce the King and their Heart's area right now. Doesn't move the regular schedule. */
+    public String announceNow() {
+        Heart crowned = holder == null ? null : plugin.hearts().store().of(holder);
+        if (crowned == null) {
+            return "Nobody wears the Crown yet (it goes to the strongest placed Heart within a minute).";
+        }
+        hint(crowned);
+        save();
+        return "Announced " + name(holder) + " as the King.";
     }
 
     /** Rounded to the nearest 250, so it narrows the search without giving the base away. */

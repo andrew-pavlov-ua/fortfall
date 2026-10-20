@@ -1,0 +1,9 @@
+# Netlify: the site is plain static files in website/, no build step.
+[build]
+  publish = "website"
+  command = ""
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

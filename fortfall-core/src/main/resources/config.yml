@@ -19,10 +19,14 @@ breach-charge:
     - DAMAGED_ANVIL
 
 reinforced-obsidian:
-  hits: 3                    # Breach Charge hits needed
+  tier-hits: [3, 5, 7, 10, 14]  # Breach Charge hits to break tiers I..V (a Star Charge is 2 hits).
+                                # A tier only counts up to the level of the Fortress Heart guarding the claim (no Heart: I).
+  repair-lock-minutes: 10       # a block hit by a charge can't be picked up by its owner for this long
+  upkeep-hours: 24             # without a Heart guarding it, a block above tier I loses a tier this often
 
 claim-alarm:
-  radius: 24
+  radius: 24                       # with no Heart...
+  radius-per-heart-level: 8        # ...+8 blocks per level of the Heart of the bell's claim (outside claims: the owner's main Heart)
   cooldown-seconds: 30
 
 weapons:
@@ -37,10 +41,16 @@ weapons:
 # Vanilla locator bar (dots above the hotbar pointing at other players). Off: it gives raids away.
 locator-bar: false
 
+# How high a claim is protected, in blocks above the ground at its centre. Above that anyone can build.
+# Owners change it with /claim height <blocks>. Admin claims (the capital) stay protected to the sky.
+claim-height:                # range comes from the shovel corners (low and high), then /claim height and /claim deep
+  max: 128                   # most blocks above the ground /claim height allows
+  max-depth: 128             # most blocks below the ground /claim deep allows
+
 # Bonus claim blocks per rank, on top of what players earn by playing (200 at start + ~100 per active hour).
 # They stack up the ladder: a titan gets every line from default to titan. Applied on every start.
 claim-blocks:
-  default: 800
+  default: 2300
   vip: 1000
   vipplus: 1500
   elite: 2500
@@ -79,12 +89,108 @@ shop:
   guardian_leggings: 12000
   guardian_boots: 10000
 
-# Fortress Heart: one per player, placed in their own claim (craft from Star Shards or buy on /ah).
+# Starter Market: vanilla basics in /shop (below the pinned FORTFALL rows) while the server is small. It closes for good
+# once the 7-day average of the daily peak online reaches close-at-players (after warning-days of notice).
+# Entries: MATERIAL: [amount, price]. No raid materials (obsidian, TNT, iron) and nothing the server buys back cheaply:
+# any price under min-price-times-sell x the /sell price is raised to it, so buying to resell can't make money.
+starter-market:
+  close-at-players: 15
+  warning-days: 3
+  min-price-times-sell: 3
+  categories:
+    building:
+      name: "<gold>Building blocks"
+      icon: BRICKS
+      items:
+        OAK_LOG: [64, 256]
+        SPRUCE_LOG: [64, 256]
+        BIRCH_LOG: [64, 256]
+        DARK_OAK_LOG: [64, 256]
+        COBBLESTONE: [64, 64]
+        STONE: [64, 128]
+        STONE_BRICKS: [64, 192]
+        SMOOTH_STONE: [64, 192]
+        DEEPSLATE_BRICKS: [64, 256]
+        BRICKS: [64, 320]
+        SANDSTONE: [64, 128]
+        GLASS: [64, 192]
+        WHITE_CONCRETE: [64, 256]
+        GRAY_CONCRETE: [64, 256]
+        BLACK_CONCRETE: [64, 256]
+        TERRACOTTA: [64, 192]
+    nature:
+      name: "<green>Nature and farming"
+      icon: OAK_SAPLING
+      items:
+        DIRT: [64, 32]
+        GRASS_BLOCK: [16, 64]
+        SAND: [64, 96]
+        GRAVEL: [64, 64]
+        MOSS_BLOCK: [16, 96]
+        OAK_SAPLING: [16, 80]
+        SPRUCE_SAPLING: [16, 80]
+        BIRCH_SAPLING: [16, 80]
+        WHEAT_SEEDS: [32, 64]
+        CARROT: [16, 64]
+        POTATO: [16, 64]
+        SUGAR_CANE: [16, 96]
+        MELON_SEEDS: [4, 40]
+        PUMPKIN_SEEDS: [4, 40]
+        CACTUS: [8, 40]
+        BONE_MEAL: [32, 96]
+    food:
+      name: "<yellow>Food"
+      icon: BREAD
+      items:
+        BREAD: [16, 64]
+        APPLE: [16, 64]
+        BAKED_POTATO: [16, 64]
+        COOKED_BEEF: [16, 128]
+        COOKED_PORKCHOP: [16, 128]
+        COOKED_CHICKEN: [16, 96]
+        PUMPKIN_PIE: [8, 64]
+        GOLDEN_CARROT: [8, 160]
+        CAKE: [1, 40]
+    light:
+      name: "<aqua>Light and decoration"
+      icon: LANTERN
+      items:
+        TORCH: [64, 64]
+        LANTERN: [16, 160]
+        GLOWSTONE: [16, 160]
+        SEA_LANTERN: [16, 240]
+        SHROOMLIGHT: [16, 240]
+        WHITE_WOOL: [32, 96]
+        RED_WOOL: [32, 96]
+        BLUE_WOOL: [32, 96]
+        OAK_SIGN: [16, 48]
+        FLOWER_POT: [8, 40]
+        WHITE_BED: [1, 40]
+    utility:
+      name: "<red>Redstone and utility"
+      icon: REDSTONE
+      items:
+        CHEST: [8, 64]
+        BARREL: [8, 64]
+        CRAFTING_TABLE: [4, 20]
+        FURNACE: [4, 32]
+        LADDER: [32, 64]
+        OAK_DOOR: [4, 24]
+        REDSTONE: [32, 160]
+        REPEATER: [8, 80]
+        LEVER: [8, 24]
+        PISTON: [8, 160]
+        STICKY_PISTON: [4, 120]
+        OBSERVER: [8, 160]
+        HOPPER: [4, 200]
+        RAIL: [32, 160]
+
+# Fortress Heart: one per claim, placed in the owner's own claim (craft: diamonds, gold, obsidian around a lodestone; or /ah).
 heart:
   max-level: 5
-  auto-deposit-percent: 10        # of everything the owner earns (not /pay or /eco)
+  auto-deposit-percent: 10        # of everything the owner earns (not /pay or /eco), into their main Heart
   daily-interest-percent: 1
-  daily-interest-cap: 5000        # max interest per day
+  daily-interest-cap: 5000        # max interest per day (only the owner's main Heart, the highest level one, earns interest)
   crack-seconds: 60               # at level I...
   crack-seconds-per-level: 15     # ...+15 per level (120 at V)
   offline-crack-multiplier: 3     # owner offline: 3x longer
@@ -93,7 +199,7 @@ heart:
   shield-hours: 6                 # can't be cracked again for this long
   resonance-range: 48             # friends' Hearts this close add +1 bonus level each...
   max-resonance: 2                # ...up to +2
-  claim-blocks-per-level: 1000    # x bonus level
+  claim-blocks-per-level: 1000    # x bonus level, from the owner's main Heart only
   spawner-speed-percent-per-level: 5
   spawner-base-delay-ticks: 500   # SmartSpawner's default delay (25s)
   upgrades:                       # cost to reach each level
@@ -102,8 +208,13 @@ heart:
     4: { money: 200000, materials: { NETHERITE_BLOCK: 2 }, star-shards: 4 }
     5: { money: 500000, materials: { NETHER_STAR: 2 }, star-shards: 8 }
 
-# Starfall: a Star crashes at a random wild spot; right-click its beacon and survive the channel to win.
-# The only source of Star Shards (top-tier Star items). /fortfall starfall [seconds] starts one now.
+# Star Shard Spawner (16 Star Shards around a Blaze spawner): each spawner cycle (25s), every stacked Star Shard Spawner has this
+# chance to find a Star Shard for the Fortress Heart of the claim it stands in (no Heart there: nothing), while a player
+# is within range (as SmartSpawner itself needs). 0.001 = about one shard per 7 hours of running per stacked spawner.
+star-spawner:
+  chance-per-spawner: 0.001
+  player-range: 64
+
 pwarps:
   max: 2                    # player warps per player
   max-vipplus: 5            # VIP+ and higher
@@ -120,6 +231,7 @@ tips:
     - "Put a price on someone's head with <yellow>/bounty</yellow>."
     - "Watch the sky: a <light_purple>☄ Starfall</light_purple> drops Star Shards, the only way to craft Star items."
     - "Running a shop? Let people find it with a player warp: <yellow>/pwarp</yellow>."
+    - "Walled your Fortress Heart in? <yellow>/heart</yellow> opens its panel from anywhere. One Heart per claim."
     - "Every rank from VIP up gets a weekly kit: <yellow>/kits</yellow>."
     - "New here? <yellow>/guide</yellow> explains raids, Hearts, the Crown and more."
     - "Win the month: longest Crown reign, most Hearts cracked or most Stars claimed earns a permanent title."
@@ -151,9 +263,11 @@ vote:
     - { service: "TopG.org", name: "TopG", url: "https://topg.org/minecraft-servers/server-XXXX" }
     - { service: "Minecraft-Server-List.com", name: "Minecraft Server List", url: "https://minecraft-server-list.com/server/XXXX/vote/" }
 
-# The webstore (CraftingStore). /store and /menu link here.
+# The store. /store and /menu link to url (the website); each package links to its CraftingStore checkout.
 store:
-  url: "https://fortfall.craftingstore.net"
+  # Which web store sells the packages: craftingstore (live now) or tebex (prepared, see STORE.md "Switching to Tebex").
+  provider: craftingstore
+  url: "https://fort.andrewpavlov.org/#store"   # the website; package links below go straight to CraftingStore checkout
   monthly-goal: 100   # USD; when store purchases reach it, everyone online gets a Cosmetic Key
   # Prices shown in /store (keep them equal to CraftingStore). Ranks use ranks.<group>.store-price.
   # Empty = that package isn't sold, so it's hidden in /store.
@@ -187,6 +301,29 @@ store:
     raider-5: ""
     raider-10: ""
     starter-pack: ""
+  # Used only with provider: tebex. Same keys as links above, ranks by group name. Empty = store.url.
+  tebex:
+    links:
+      vip: ""
+      vipplus: ""
+      elite: ""
+      legend: ""
+      titan: ""
+      overlord: ""
+      emperor: ""
+      bronze_rank: ""
+      silver_rank: ""
+      gold_rank: ""
+      cosmetic: ""
+      cosmetic-5: ""
+      cosmetic-10: ""
+      treasure: ""
+      treasure-5: ""
+      treasure-10: ""
+      raider: ""
+      raider-5: ""
+      raider-10: ""
+      starter-pack: ""
 
 bounty:
   min: 500                  # smallest bounty a player can place
@@ -199,14 +336,18 @@ crown:
   hint-minutes: 30          # how often everyone is told roughly where the Crown's Heart is
   treasury-per-hour: 2500   # paid into the Crown holder's Heart Treasury
 
+# Starfall: a Star crashes at a random wild spot; right-click its beacon and survive the channel to win.
+# The main source of Star Shards (top-tier Star items; Star Shard Spawners find a few more). /fortfall starfall [seconds] starts one now.
 starfall:
   every-minutes: 120
   min-players: 3          # fewer online: skipped, retried every 5 minutes
   warning-minutes: 5
   min-distance: 500       # from world spawn
   max-distance: 3000
-  guards: 6               # elite Star Guardians (double health)
-  channel-seconds: 30     # taking damage or walking off resets it
+  guards: 8               # Star Guardians in diamond armor; all must die before the Star can be claimed
+  guard-health: 3         # x their normal health
+  reinforce-seconds: 15   # 2 more guards join every this many seconds of claiming (0 = never)
+  channel-seconds: 45     # taking damage or walking off resets it
   despawn-minutes: 20
   shards-min: 3
   shards-max: 6
@@ -265,40 +406,40 @@ ranks:
     icon: EMERALD
     store-price: "3 USD"
     store-link: "https://fortfall.craftingstore.net/package/1603600"
-    perks: ["[VIP] prefix", "2,000 claim blocks", "4 homes", "18 AH listings, 6 orders", "/rtp every 20s", "/craft /hat /ec"]
+    perks: ["[VIP] prefix", "3,500 claim blocks", "4 homes", "18 AH listings, 6 orders", "/rtp every 20s", "/craft /hat /ec"]
   vipplus:
     name: "<aqua><b>VIP+"
     icon: DIAMOND
     store-price: "6 USD"
     store-link: "https://fortfall.craftingstore.net/package/1603603"
-    perks: ["[VIP+] prefix", "3,500 claim blocks", "6 homes", "30 AH listings, 10 orders", "/rtp every 10s", "/feed (5 min cooldown)", "/nick, colored chat", "Everything from VIP"]
+    perks: ["[VIP+] prefix", "5,000 claim blocks", "6 homes", "30 AH listings, 10 orders", "/rtp every 10s", "/feed (5 min cooldown)", "/nick, colored chat", "Everything from VIP"]
   elite:
     name: "<light_purple><b>ELITE"
     icon: AMETHYST_SHARD
     store-price: "10 USD"
     store-link: "https://fortfall.craftingstore.net/package/1603606"
-    perks: ["[Elite] prefix", "6,000 claim blocks", "8 homes", "40 AH listings, 15 orders", "/rtp every 5s", "/anvil /grindstone /stonecutter", "/smithingtable /loom /condense", "/ptime /pweather", "Everything from VIP+"]
+    perks: ["[Elite] prefix", "7,500 claim blocks", "8 homes", "40 AH listings, 15 orders", "/rtp every 5s", "/anvil /grindstone /stonecutter", "/smithingtable /loom /condense", "/ptime /pweather", "Everything from VIP+"]
   legend:
     name: "<gold><b>LEGEND"
     icon: TOTEM_OF_UNDYING
     store-price: "18 USD"
     store-link: "https://fortfall.craftingstore.net/package/1603612"
-    perks: ["[Legend] prefix", "10,000 claim blocks", "10 homes", "50 AH listings, 20 orders", "/rtp every 3s", "/repair ($250, 10 min cooldown)", "/ext /disposal", "Chat formatting", "Everything from ELITE"]
+    perks: ["[Legend] prefix", "11,500 claim blocks", "10 homes", "50 AH listings, 20 orders", "/rtp every 3s", "/repair ($250, 10 min cooldown)", "/ext /disposal", "Chat formatting", "Everything from ELITE"]
   titan:
     name: "<dark_purple><b>TITAN"
     icon: NETHER_STAR
     store-price: "25 USD"
     store-link: "https://fortfall.craftingstore.net/package/1603615"
-    perks: ["[Titan] prefix", "16,000 claim blocks", "15 homes", "64 AH listings, 30 orders", "/rtp with no cooldown", "/repair all ($1,000)", "Everything from LEGEND"]
+    perks: ["[Titan] prefix", "17,500 claim blocks", "15 homes", "64 AH listings, 30 orders", "/rtp with no cooldown", "/repair all ($1,000)", "Everything from LEGEND"]
   overlord:
     name: "<dark_aqua><b>OVERLORD"
     icon: TRIDENT
     store-price: "35 USD"
     store-link: "https://fortfall.craftingstore.net/package/1603618"
-    perks: ["[Overlord] prefix", "22,000 claim blocks", "20 homes", "80 AH listings, 40 orders", "Weekly kit with Treasure + Raider keys", "Everything from TITAN"]
+    perks: ["[Overlord] prefix", "23,500 claim blocks", "20 homes", "80 AH listings, 40 orders", "Weekly kit with Treasure + Raider keys", "Everything from TITAN"]
   emperor:
     name: "<gold><b>EMPEROR"
     icon: DRAGON_HEAD
     store-price: "50 USD"
     store-link: "https://fortfall.craftingstore.net/package/1603621"
-    perks: ["[Emperor] gold prefix", "30,000 claim blocks", "25 homes", "100 AH listings, 50 orders", "Weekly kit with Treasure, Raider + Cosmetic keys", "Everything from OVERLORD"]
+    perks: ["[Emperor] gold prefix", "31,500 claim blocks", "25 homes", "100 AH listings, 50 orders", "Weekly kit with Treasure, Raider + Cosmetic keys", "Everything from OVERLORD"]

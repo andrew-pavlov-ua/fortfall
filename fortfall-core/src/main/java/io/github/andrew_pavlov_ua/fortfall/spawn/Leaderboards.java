@@ -18,8 +18,10 @@ final class Leaderboards {
     private Leaderboards() {}
 
     static void update(FortfallPlugin plugin, Citadel citadel) {
-        // shortcut: scans every player who ever joined; fine for an SMP, cache it if the server gets thousands of players.
-        List<OfflinePlayer> players = Arrays.stream(Bukkit.getOfflinePlayers()).filter(p -> p.getName() != null).toList();
+        // Players seen in the last 30 days: offline stats are read from disk on the main thread, so the scan stays small.
+        long since = System.currentTimeMillis() - 30L * 24 * 3600 * 1000;
+        List<OfflinePlayer> players = Arrays.stream(Bukkit.getOfflinePlayers())
+                .filter(p -> p.getName() != null && (p.isOnline() || p.getLastSeen() > since)).toList();
         Economy economy = plugin.economy();
         if (economy != null) {
             citadel.board("richest", 21, 6, 21, top("<green><b>💰 RICHEST</b>", players, p -> economy.getBalance(p), economy::format));

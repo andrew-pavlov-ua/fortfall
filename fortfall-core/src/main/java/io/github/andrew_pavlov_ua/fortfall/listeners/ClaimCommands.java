@@ -1,8 +1,10 @@
 package io.github.andrew_pavlov_ua.fortfall.listeners;
 
 import com.destroystokyo.paper.event.server.AsyncTabCompleteEvent;
+import me.ryanhamshire.GriefPrevention.ClaimPermission;
 import me.ryanhamshire.GriefPrevention.DataStore;
 import me.ryanhamshire.GriefPrevention.GriefPrevention;
+import me.ryanhamshire.GriefPrevention.events.ClaimPermissionCheckEvent;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.event.EventHandler;
@@ -54,8 +56,19 @@ public final class ClaimCommands implements Listener {
             <yellow>/claim trust|untrust <player></yellow> <gray>build + containers   <yellow>/claim trustlist</yellow>
             <yellow>/claim access|container|manager <player></yellow> <gray>doors only / chests / can trust others
             <yellow>/claim extend <blocks></yellow> <gray>grow where you look   <yellow>/claim subdivide</yellow> <gray>/ <yellow>basic</yellow> <gray>shovel modes
-            <yellow>/claim transfer <player></yellow>
+            <yellow>/claim height|deep [blocks]</yellow> <gray>how high and deep your claim is protected   <yellow>/claim transfer <player></yellow>
             <gray>Staff: <yellow>/claim admin</yellow><gray>, <yellow>remove</yellow><gray>, <yellow>removeall <player></yellow><gray>, <yellow>blocks <player> <amount></yellow><gray>, <yellow>ignore</yellow>""";
+
+    /** Staff (griefprevention.ignoreclaims: Mods and up) may build, open and use in any player claim without toggling /ignoreclaims. */
+    // Not ignoreCancelled: GP marks the check cancelled exactly when it denies, which is the case we override.
+    @EventHandler
+    public void onClaimCheck(ClaimPermissionCheckEvent event) {
+        ClaimPermission needed = event.getRequiredPermission();
+        if (event.getCheckedPlayer() != null && event.getCheckedPlayer().hasPermission("griefprevention.ignoreclaims") && !event.getClaim().isAdminClaim()
+                && (needed == ClaimPermission.Build || needed == ClaimPermission.Container || needed == ClaimPermission.Access)) {
+            event.setDenialReason(null);
+        }
+    }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
@@ -76,7 +89,7 @@ public final class ClaimCommands implements Listener {
         String[] parts = event.getBuffer().split(" ", -1);
         if (event.isCommand() && parts.length == 2 && label(parts[0]).equals("claim")) {
             String typed = parts[1].toLowerCase(Locale.ROOT);
-            event.setCompletions(java.util.stream.Stream.concat(java.util.stream.Stream.of("help"), SUBCOMMANDS.keySet().stream())
+            event.setCompletions(java.util.stream.Stream.concat(java.util.stream.Stream.of("help", "height", "deep"), SUBCOMMANDS.keySet().stream())
                     .filter(sub -> sub.startsWith(typed)).toList());
             event.setHandled(true);
         }

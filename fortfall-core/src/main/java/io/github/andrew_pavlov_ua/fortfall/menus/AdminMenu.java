@@ -32,6 +32,12 @@ public final class AdminMenu {
             p.closeInventory();
             plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), "eco give " + p.getName() + " 100000");
         });
+        menu.set(13, item(Material.GOLDEN_HELMET, "<gold><b>Announce the King", "Broadcasts the Crown holder and the", "area of their Heart now, like the", "regular Crown hunt hint"),
+                p -> say(p, plugin.crown().announceNow()));
+        menu.set(21, item(Material.CRYING_OBSIDIAN, "<dark_purple>Give me tier V wall gear", "16 Reinforced Obsidian V", "+ a Mason's Pickaxe V"), p -> {
+            give(plugin, p, plugin.items().create(CustomItem.REINFORCED_OBSIDIAN, 16, 5));
+            give(plugin, p, plugin.items().create(CustomItem.SIEGE_PICKAXE, 1, 5));
+        });
         menu.set(20, item(Material.CHEST, "<aqua>Give me every custom item", "One of each, for testing"), p -> {
             for (CustomItem type : CustomItem.values()) {
                 give(plugin, p, type == CustomItem.FORTRESS_HEART ? plugin.hearts().heartItem(1) : plugin.items().create(type, 1));
@@ -41,6 +47,12 @@ public final class AdminMenu {
             p.closeInventory();
             say(p, plugin.backups().run(p) ? "Backup started..." : "A backup is already running.");
         });
+        menu.set(23, item(Material.REINFORCED_DEEPSLATE, "<dark_purple><b>Build a showcase base", "A sealed fortress " + io.github.andrew_pavlov_ua.fortfall.raid.ShowcaseBase.COVER + " blocks under you,",
+                "owned by you: tier V double walls, water,", "Heart V vault, alarms, decoy, signs.", "<red>Replaces the ground there. Asks first."),
+                p -> MainMenu.confirm(plugin, p, "Build the showcase base here?",
+                        q -> q.sendMessage(MM.deserialize(io.github.andrew_pavlov_ua.fortfall.raid.ShowcaseBase.build(plugin, q))), q -> open(plugin, q)));
+        menu.set(25, item(Material.BLUE_BANNER, "<aqua><b>Moderate clans", "Rename a clan, change its tag,", "or delete it (the founder gets", "the creation money back)"),
+                p -> plugin.clans().moderate(p));
         menu.set(24, item(Material.CLOCK, "<gray>Reload FORTFALL config"), p -> {
             plugin.reloadConfig();
             say(p, "FORTFALL config reloaded.");

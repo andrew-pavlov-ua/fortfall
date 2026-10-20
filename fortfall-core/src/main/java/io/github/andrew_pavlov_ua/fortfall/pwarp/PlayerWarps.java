@@ -153,6 +153,13 @@ public final class PlayerWarps implements BasicCommand {
             return;
         }
         Location to = new Location(world, warp.getDouble("x"), warp.getDouble("y"), warp.getDouble("z"), (float) warp.getDouble("yaw"), 0);
+        // The spot may have been claimed since, or the owner untrusted: a warp must never be a way past someone's walls.
+        Claim claim = GriefPrevention.instance.dataStore.getClaimAt(to, true, null);
+        String owner = warp.getString("owner");
+        if (claim != null && (owner == null || claim.checkPermission(UUID.fromString(owner), ClaimPermission.Build, null) != null)) {
+            player.sendMessage(MM.deserialize("<red>That warp is now inside a claim its owner can't build in, so it's closed."));
+            return;
+        }
         if (!player.getUniqueId().toString().equals(warp.getString("owner"))) {
             warp.set("visits", warp.getInt("visits") + 1);
             save();
@@ -174,7 +181,7 @@ public final class PlayerWarps implements BasicCommand {
             UUID owner = UUID.fromString(data.getString(name + ".owner", new UUID(0, 0).toString()));
             boolean mine = owner.equals(player.getUniqueId());
             String ownerName = Bukkit.getOfflinePlayer(owner).getName();
-            menu.set(i, item(mine ? Material.ENDER_EYE : Material.ENDER_PEARL, "<aqua><b>" + name, "By " + ownerName,
+            menu.set(i, item(mine ? Material.ENDER_EYE : Material.ENDER_PEARL, "<aqua><b>" + name, "By " + (ownerName == null ? "someone" : ownerName),
                     data.getInt(name + ".visits") + " visits", "", "<yellow>Click to teleport", mine ? "<red>Shift + right-click: delete" : ""),
                     (p, click) -> {
                         p.closeInventory();

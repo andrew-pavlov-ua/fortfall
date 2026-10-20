@@ -20,6 +20,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
@@ -30,7 +31,7 @@ import java.util.UUID;
 
 /**
  * The Starter Journey: a dozen first steps that each pay a little. It is how money enters the server for new players
- * ($0 start, no real-money store): finishing it pays about one starter spawner. Steps count in any order; the sidebar
+ * ($0 start; the store sells ranks and keys, never money): finishing it pays most of a first spawner. Steps count in any order; the sidebar
  * and /journey show the next one. Each pays once per player.
  */
 public final class Journey implements Listener {
@@ -53,7 +54,7 @@ public final class Journey implements Listener {
             new Step("daily", Material.CLOCK, "Claim your daily reward", "Type /daily (every 20 hours)", 250),
             new Step("ah", Material.GOLD_INGOT, "Sell to players", "Hold an item: /ah sell <price>", 500),
             new Step("spawner", Material.SPAWNER, "Place a spawner", "Buy one in /shop: AFK income", 1500),
-            new Step("heart", Material.LODESTONE, "Place a Fortress Heart", "Craft it from Star Shards or buy on /ah", 1000));
+            new Step("heart", Material.LODESTONE, "Place a Fortress Heart", "Craft it (/recipes) or buy one on /ah", 1000));
 
     private final FortfallPlugin plugin;
     private final File file;
@@ -119,7 +120,7 @@ public final class Journey implements Listener {
                     step.how(), progress, done ? "<green>Paid $" + String.format("%,d", step.reward()) : "<green>Reward: $" + String.format("%,d", step.reward())), p -> {});
         }
         menu.set(22, Menu.item(Material.GOLD_BLOCK, "<gold><b>$" + String.format("%,d", total()) + " in total",
-                "Finish every step to earn your", "first spawner and more. Each step", "pays once, in any order."), p -> {});
+                "Finish every step for most of", "your first spawner. Each step", "pays once, in any order."), p -> {});
         menu.back(p -> MainMenu.open(plugin, p));
         player.openInventory(menu.getInventory());
     }
@@ -177,8 +178,15 @@ public final class Journey implements Listener {
     public void onCommand(PlayerCommandPreprocessEvent event) {
         String[] words = event.getMessage().toLowerCase(java.util.Locale.ROOT).split(" +");
         if (words.length >= 3 && (words[0].equals("/ah") || words[0].equals("/auctionhouse")) && words[1].equals("sell")
-                && !event.getPlayer().getInventory().getItemInMainHand().isEmpty()) {
-            done(event.getPlayer(), "ah");
+                && !event.getPlayer().getInventory().getItemInMainHand().isEmpty() && !has(event.getPlayer().getUniqueId(), "ah")) {
+            Player player = event.getPlayer();
+            ItemStack held = player.getInventory().getItemInMainHand().clone();
+            // only a real listing counts: AuctionHouse takes the item out of the hand (a bad price leaves it there)
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline() && !player.getInventory().getItemInMainHand().equals(held)) {
+                    done(player, "ah");
+                }
+            }, 2L);
         }
     }
 

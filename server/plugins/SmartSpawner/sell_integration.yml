@@ -33,22 +33,22 @@ custom_prices:
     LEATHER: 1
     STRING: 1
     FEATHER: 1
-    CHICKEN: 0
-    COD: 0
-    SALMON: 0
-    BEEF: 0
-    PORKCHOP: 0
-    MUTTON: 0
-    RABBIT: 0
+    CHICKEN: 0.1
+    COD: 0.1
+    SALMON: 0.1
+    BEEF: 0.1
+    PORKCHOP: 0.1
+    MUTTON: 0.1
+    RABBIT: 0.1
     WHITE_WOOL: 1
     RABBIT_HIDE: 1
     RABBIT_FOOT: 3
-    PUFFERFISH: 0
-    TROPICAL_FISH: 0
+    PUFFERFISH: 0.1
+    TROPICAL_FISH: 0.1
 
     # Hostile mob drops
     BONE: 1
-    BONE_MEAL: 0
+    BONE_MEAL: 0.3
     ARROW: 1
     SPIDER_EYE: 1
     GUNPOWDER: 2
@@ -76,25 +76,25 @@ custom_prices:
     SADDLE: 5
 
     # Materials and resources
-    COPPER_INGOT: 0
+    COPPER_INGOT: 0.5
     PRISMARINE_SHARD: 1
     PRISMARINE_CRYSTALS: 1
     WET_SPONGE: 20
     EMERALD: 3
-    IRON_INGOT: 0
-    GOLD_NUGGET: 0
-    GOLD_INGOT: 0
-    REDSTONE: 0
-    GLOWSTONE_DUST: 0
+    IRON_INGOT: 2
+    GOLD_NUGGET: 0.3
+    GOLD_INGOT: 3
+    REDSTONE: 0.2
+    GLOWSTONE_DUST: 0.3
     COAL: 2
 
     # Miscellaneous items
-    GLOW_INK_SAC: 2
-    INK_SAC: 1
-    CARROT: 0
-    POTATO: 0
+    GLOW_INK_SAC: 1
+    INK_SAC: 0.3
+    CARROT: 0.05
+    POTATO: 0.05
     POPPY: 0
-    SNOWBALL: 0
+    SNOWBALL: 0.02
     SEAGRASS: 0
     SUGAR: 0
     GLASS_BOTTLE: 0

@@ -2,6 +2,8 @@ package io.github.andrew_pavlov_ua.fortfall.listeners;
 
 import com.destroystokyo.paper.event.server.AsyncTabCompleteEvent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -14,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Lets players use numbers as home names (Essentials rejects them, so "2" is stored as "home2") and disables bed homes. */
+/** Lets the owner visit anyone's home with /home NAME PLAYER, lets players use numbers as home names (Essentials rejects them, so "2" is stored as "home2") and disables bed homes. */
 public final class HomeCommands implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
     private static final Set<String> SETHOME = Set.of("sethome", "esethome", "createhome", "ecreatehome");
@@ -26,6 +28,17 @@ public final class HomeCommands implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
+        String other = otherHome(event.getMessage());
+        if (other != null) {
+            if (!event.getPlayer().hasPermission("fortfall.home.others")) {
+                event.setCancelled(true); // to everyone but the owner this form doesn't exist: same error as a typo
+                event.getPlayer().sendMessage(Component.translatable("command.unknown.command", NamedTextColor.RED));
+                event.getPlayer().sendMessage(Component.text(event.getMessage().substring(1), NamedTextColor.GRAY)
+                        .append(Component.translatable("command.context.here", NamedTextColor.RED, TextDecoration.ITALIC)));
+                return;
+            }
+            event.setMessage(other);
+        }
         String rewritten = rewrite(event.getMessage());
         if (rewritten == null) {
             event.setCancelled(true);
@@ -53,6 +66,15 @@ public final class HomeCommands implements Listener {
         if (isHomeCommand(event.getBuffer())) {
             event.setCompletions(event.getCompletions().stream().filter(c -> !c.equalsIgnoreCase("bed") && !c.toLowerCase(Locale.ROOT).endsWith(":bed")).toList());
         }
+    }
+
+    /** "/home NAME PLAYER" (owner only) -> Essentials' "/home PLAYER:NAME"; null for any other command. */
+    static @Nullable String otherHome(String message) {
+        String[] parts = message.trim().split(" +");
+        if (parts.length != 3 || !Set.of("home", "ehome").contains(label(message)) || parts[1].contains(":")) {
+            return null;
+        }
+        return parts[0] + " " + parts[2] + ":" + parts[1];
     }
 
     /** The command with a numeric home name turned into home<N>; null for a bed home; unchanged otherwise. */

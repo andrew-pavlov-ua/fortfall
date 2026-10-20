@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 
-/** Placed Fortress Hearts, one per player, saved in hearts.yml on every change. */
+/** Placed Fortress Hearts, one per claim (a player can have several), saved in hearts.yml on every change. */
 public final class HeartStore {
 
     /** One placed Heart. Mutable; call {@link HeartStore#save()} after changing it. */
@@ -29,6 +29,7 @@ public final class HeartStore {
         public long shieldUntil;
         public long interestAt;
         public int claimBonusApplied; // claim blocks this Heart currently adds to the owner (GriefPrevention bonus)
+        public int starShards; // found by Star Shard Spawners, taken out from the Heart menu
         public boolean noHostileMobs = true; // owner can switch the mob-spawn block off in the Heart menu
 
         Heart(UUID owner, Location location, int level) {
@@ -45,8 +46,8 @@ public final class HeartStore {
 
     private final JavaPlugin plugin;
     private final File file;
-    private final Map<UUID, Heart> byOwner = new HashMap<>();
     private final Map<Block, Heart> byBlock = new HashMap<>();
+    private final YamlConfiguration unloaded = new YamlConfiguration(); // Hearts in worlds that aren't loaded: kept as they are
 
     public HeartStore(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -56,20 +57,32 @@ public final class HeartStore {
             ConfigurationSection s = yaml.getConfigurationSection(key);
             World world = Bukkit.getWorld(s.getString("world", "world"));
             if (world == null) {
+                unloaded.set(key, s); // saved back untouched, so a missing or renamed world never wipes its Hearts
                 continue;
             }
-            Heart heart = new Heart(UUID.fromString(key), new Location(world, s.getInt("x"), s.getInt("y"), s.getInt("z")), s.getInt("level", 1));
+            // older files keyed each Heart by its owner (one per player); now the owner is a field
+            Heart heart = new Heart(UUID.fromString(s.getString("owner", key)), new Location(world, s.getInt("x"), s.getInt("y"), s.getInt("z")), s.getInt("level", 1));
             heart.treasury = s.getDouble("treasury");
             heart.shieldUntil = s.getLong("shield-until");
             heart.interestAt = s.getLong("interest-at", System.currentTimeMillis());
             heart.claimBonusApplied = s.getInt("claim-bonus");
             heart.noHostileMobs = s.getBoolean("no-hostile-mobs", true);
+            heart.starShards = s.getInt("star-shards");
             put(heart);
         }
     }
 
+    /** Highest level, then richest: how a player's main Heart is picked. */
+    static final java.util.Comparator<Heart> STRONGEST = java.util.Comparator.comparingInt((Heart h) -> h.level).thenComparingDouble(h -> h.treasury);
+
+    /** The player's main Heart: the one the Crown, stats, income, interest, claim blocks and respawn use. */
     public @Nullable Heart of(UUID owner) {
-        return byOwner.get(owner);
+        return byBlock.values().stream().filter(h -> h.owner.equals(owner)).max(STRONGEST).orElse(null);
+    }
+
+    /** Every Heart the player owns, one per claim. */
+    public java.util.List<Heart> allOf(UUID owner) {
+        return byBlock.values().stream().filter(h -> h.owner.equals(owner)).toList();
     }
 
     public @Nullable Heart at(Block block) {
@@ -77,7 +90,7 @@ public final class HeartStore {
     }
 
     public Collection<Heart> all() {
-        return byOwner.values();
+        return byBlock.values();
     }
 
     public Heart create(UUID owner, Location location, int level) {
@@ -88,20 +101,21 @@ public final class HeartStore {
     }
 
     public void remove(Heart heart) {
-        byOwner.remove(heart.owner);
         byBlock.remove(heart.block());
         save();
     }
 
     private void put(Heart heart) {
-        byOwner.put(heart.owner, heart);
         byBlock.put(heart.block(), heart);
     }
 
     public void save() {
         YamlConfiguration yaml = new YamlConfiguration();
-        for (Heart heart : byOwner.values()) {
-            ConfigurationSection s = yaml.createSection(heart.owner.toString());
+        unloaded.getKeys(false).forEach(key -> yaml.set(key, unloaded.get(key)));
+        for (Heart heart : byBlock.values()) {
+            ConfigurationSection s = yaml.createSection(heart.location.getWorld().getName() + "_" + heart.location.getBlockX() + "_"
+                    + heart.location.getBlockY() + "_" + heart.location.getBlockZ());
+            s.set("owner", heart.owner.toString());
             s.set("world", heart.location.getWorld().getName());
             s.set("x", heart.location.getBlockX());
             s.set("y", heart.location.getBlockY());
@@ -112,6 +126,7 @@ public final class HeartStore {
             s.set("interest-at", heart.interestAt);
             s.set("claim-bonus", heart.claimBonusApplied);
             s.set("no-hostile-mobs", heart.noHostileMobs);
+            s.set("star-shards", heart.starShards);
         }
         try {
             yaml.save(file);

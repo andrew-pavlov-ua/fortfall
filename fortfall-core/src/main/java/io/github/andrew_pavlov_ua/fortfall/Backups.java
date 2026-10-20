@@ -35,7 +35,11 @@ public final class Backups {
         long hours = plugin.getConfig().getLong("backups.every-hours", 6);
         if (hours > 0) {
             long ticks = hours * 60 * 60 * 20;
-            plugin.getServer().getScheduler().runTaskTimer(plugin, () -> run(null), ticks, ticks);
+            // Counted from the newest zip, not from start-up: a server restarted every few hours would otherwise never back up.
+            Path dir = plugin.getServer().getWorldContainer().toPath().resolve("backups").resolve("auto");
+            long age = ageTicks(dir);
+            long first = age < 0 ? Math.min(ticks, 60 * 60 * 20) : Math.max(10 * 60 * 20, ticks - age); // none yet: after an hour
+            plugin.getServer().getScheduler().runTaskTimer(plugin, () -> run(null), first, ticks);
         }
     }
 
@@ -80,8 +84,20 @@ public final class Backups {
         return true;
     }
 
-    private static void write(Path root, List<Path> sources, Path zip) throws IOException {
+    /** Ticks since the newest backup zip, or -1 when there is none. */
+    private static long ageTicks(Path dir) {
+        try (Stream<Path> zips = Files.list(dir)) {
+            long newest = zips.filter(p -> p.getFileName().toString().endsWith(".zip"))
+                    .mapToLong(p -> p.toFile().lastModified()).max().orElse(-1);
+            return newest < 0 ? -1 : (System.currentTimeMillis() - newest) / 50;
+        } catch (IOException missing) {
+            return -1;
+        }
+    }
+
+    static void write(Path root, List<Path> sources, Path zip) throws IOException {
         Path partial = zip.resolveSibling(zip.getFileName() + ".part");
+        Set<String> written = new java.util.HashSet<>(); // Paper 26 keeps the other dimensions inside world/, so sources overlap
         try (OutputStream out = Files.newOutputStream(partial); ZipOutputStream zipOut = new ZipOutputStream(out)) {
             for (Path source : sources) {
                 if (!Files.exists(source)) {
@@ -89,8 +105,9 @@ public final class Backups {
                 }
                 try (Stream<Path> files = Files.walk(source)) {
                     for (Path file : (Iterable<Path>) files::iterator) {
-                        if (Files.isRegularFile(file) && keep(root, file)) {
-                            zipOut.putNextEntry(new ZipEntry(root.relativize(file).toString().replace('\\', '/')));
+                        String name = root.relativize(file).toString().replace('\\', '/');
+                        if (Files.isRegularFile(file) && keep(root, file) && written.add(name)) {
+                            zipOut.putNextEntry(new ZipEntry(name));
                             Files.copy(file, zipOut);
                             zipOut.closeEntry();
                         }

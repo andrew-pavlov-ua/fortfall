@@ -1,13 +1,19 @@
 name: FortfallCore
 version: 1.0.0
 main: io.github.andrew_pavlov_ua.fortfall.FortfallPlugin
-description: FORTFALL raid mechanics, custom items, /shop, /ranks, /recipes, anti-xray alerts.
+description: FORTFALL raid SMP core - Fortress Hearts, raids, custom items, clans, the Crown, Starfall, menus and economy.
 author: Andrew Pavlov
 api-version: '26.2'
 depend: [GriefPrevention, Vault]
-softdepend: [AuthMe, LuckPerms, DonutOrders, floodgate, SmartSpawner, Essentials, EssentialsSpawn, PlaceholderAPI, Votifier]
+softdepend: [AuthMe, LuckPerms, DonutOrders, AuctionHouse, floodgate, SmartSpawner, Essentials, EssentialsSpawn, PlaceholderAPI, Votifier]
 
 permissions:
+  fortfall.home.others:
+    description: /home NAME PLAYER teleports to another player's home (owner only; for everyone else the command form does not exist)
+    default: false
+  fortfall.orders.classic:
+    description: Keep DonutOrders' chest item picker instead of the Choose Item window (for bots in tests)
+    default: false
   fortfall.shop:
     description: Use /shop
     default: true
@@ -24,7 +30,7 @@ permissions:
     description: Build in the capital (spawn world). Given to the Admin rank; Owner has it through '*'.
     default: false
   fortfall.admin:
-    description: /fortfall give|reload
+    description: /fortfall admin commands and the admin menu (test events, give items, clan moderation)
     default: op
   fortfall.xray.alerts:
     description: See x-ray alerts

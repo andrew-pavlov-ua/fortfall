@@ -95,6 +95,16 @@ public final class CommandRegistry {
                     return "fortfall.menu";
                 }
             });
+            commands.register("heart", "Your Fortress Heart's panel, from anywhere", List.of("base"), playerOnly("fortfall.menu", player -> {
+                var here = plugin.hearts().heartAt(player.getLocation()); // standing in one of your claims: that claim's Heart
+                var heart = here != null && here.owner.equals(player.getUniqueId()) ? here : plugin.hearts().store().of(player.getUniqueId());
+                if (heart == null) {
+                    player.sendMessage(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(
+                            "<gray>You have no Fortress Heart yet. Craft one (/recipes) or buy one on /ah, then place it in your claim."));
+                } else {
+                    io.github.andrew_pavlov_ua.fortfall.heart.HeartMenu.open(plugin, plugin.hearts(), player, heart);
+                }
+            }));
             commands.register("kits", "Claim your kits", playerOnly("fortfall.menu", player -> KitsMenu.open(plugin, player)));
             commands.register("daily", "Claim your daily reward", playerOnly("fortfall.menu", player -> plugin.daily().claim(player)));
             commands.register("fortfall", "FORTFALL admin", new FortfallCommand(plugin));

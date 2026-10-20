@@ -24,10 +24,21 @@ public final class TextPrompt {
     private TextPrompt() {}
 
     public static void ask(Plugin plugin, Player player, String title, String hint, String label, String initial, Consumer<String> onAnswer) {
+        ask(plugin, player, title, hint, label, initial, onAnswer, () -> {});
+    }
+
+    /** onCancel runs on Cancel or an empty answer (closing the window with Esc runs neither). */
+    public static void ask(Plugin plugin, Player player, String title, String hint, String label, String initial,
+                           Consumer<String> onAnswer, Runnable onCancel) {
         player.closeInventory();
         Consumer<String> answer = text -> plugin.getServer().getScheduler().runTask(plugin, () -> {
             String trimmed = text == null ? "" : text.trim();
-            if (!trimmed.isEmpty() && player.isOnline()) {
+            if (!player.isOnline()) {
+                return;
+            }
+            if (trimmed.isEmpty()) {
+                onCancel.run();
+            } else {
                 onAnswer.accept(trimmed);
             }
         });
@@ -43,7 +54,8 @@ public final class TextPrompt {
                 .type(DialogType.confirmation(
                         ActionButton.builder(MM.deserialize("<green><b>OK"))
                                 .action(DialogAction.customClick((view, audience) -> answer.accept(view.getText("value")), ONCE)).build(),
-                        ActionButton.builder(MM.deserialize("<red>Cancel")).build())));
+                        ActionButton.builder(MM.deserialize("<red>Cancel"))
+                                .action(DialogAction.customClick((view, audience) -> answer.accept(""), ONCE)).build())));
         player.showDialog(dialog);
     }
 }

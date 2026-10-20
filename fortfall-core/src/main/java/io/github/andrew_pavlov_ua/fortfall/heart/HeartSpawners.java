@@ -19,8 +19,7 @@ final class HeartSpawners {
         }
         HeartRules rules = hearts.rules();
         for (SpawnerDataDTO spawner : api.getAllSpawners()) {
-            Claim claim = GriefPrevention.instance.dataStore.getClaimAt(spawner.getLocation(), false, null);
-            Heart heart = claim == null || claim.getOwnerID() == null ? null : hearts.store().of(claim.getOwnerID());
+            Heart heart = hearts.heartAt(spawner.getLocation());
             double faster = heart == null ? 0 : rules.spawnerSpeedPerLevel() * hearts.effectiveLevel(heart) / 100.0;
             long wanted = Math.max(20, Math.round(baseDelayTicks * (1 - faster)));
             if (spawner.getBaseSpawnerDelay() != wanted) {

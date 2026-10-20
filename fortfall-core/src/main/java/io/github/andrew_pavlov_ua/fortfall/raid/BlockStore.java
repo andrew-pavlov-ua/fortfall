@@ -38,23 +38,28 @@ public final class BlockStore {
     public Map<Block, String> near(String kind, Location center, int radius) {
         Map<Block, String> found = new HashMap<>();
         World world = center.getWorld();
-        String prefix = kind + "_";
         for (int cx = (center.getBlockX() - radius) >> 4; cx <= (center.getBlockX() + radius) >> 4; cx++) {
             for (int cz = (center.getBlockZ() - radius) >> 4; cz <= (center.getBlockZ() + radius) >> 4; cz++) {
-                if (!world.isChunkLoaded(cx, cz)) {
-                    continue;
+                if (world.isChunkLoaded(cx, cz)) {
+                    in(kind, world.getChunkAt(cx, cz)).forEach((block, value) -> {
+                        if (block.getLocation().distanceSquared(center) <= (double) radius * radius) {
+                            found.put(block, value);
+                        }
+                    });
                 }
-                Chunk chunk = world.getChunkAt(cx, cz);
-                for (NamespacedKey key : chunk.getPersistentDataContainer().getKeys()) {
-                    if (!key.getNamespace().equals(namespace) || !key.getKey().startsWith(prefix)) {
-                        continue;
-                    }
-                    int[] xyz = coords(key.getKey());
-                    Block block = world.getBlockAt(xyz[0], xyz[1], xyz[2]);
-                    if (block.getLocation().distanceSquared(center) <= (double) radius * radius) {
-                        found.put(block, chunk.getPersistentDataContainer().get(key, PersistentDataType.STRING));
-                    }
-                }
+            }
+        }
+        return found;
+    }
+
+    /** Every stored block of this kind in a chunk. */
+    public Map<Block, String> in(String kind, Chunk chunk) {
+        Map<Block, String> found = new HashMap<>();
+        String prefix = kind + "_";
+        for (NamespacedKey key : chunk.getPersistentDataContainer().getKeys()) {
+            if (key.getNamespace().equals(namespace) && key.getKey().startsWith(prefix)) {
+                int[] xyz = coords(key.getKey());
+                found.put(chunk.getWorld().getBlockAt(xyz[0], xyz[1], xyz[2]), chunk.getPersistentDataContainer().get(key, PersistentDataType.STRING));
             }
         }
         return found;

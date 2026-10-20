@@ -50,7 +50,7 @@ public final class Supporters implements BasicCommand {
         }
         double usd;
         try {
-            usd = args.length >= 3 ? Double.parseDouble(args[1].replace(",", ".")) : Double.NaN;
+            usd = args.length >= 3 ? Double.parseDouble(args[1].replaceAll("[^0-9.,]", "").replace(",", ".")) : Double.NaN; // Tebex may send "$3.00" or "3.00 USD"
         } catch (NumberFormatException notANumber) {
             usd = Double.NaN;
         }

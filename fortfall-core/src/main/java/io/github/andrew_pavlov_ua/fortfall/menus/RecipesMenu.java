@@ -37,30 +37,46 @@ public final class RecipesMenu {
                 lore.add(MM.deserialize("<!i><yellow>Click to see the recipe"));
                 meta.lore(lore);
             });
-            menu.set(slot, icon, viewer -> openRecipe(plugin, viewer, type));
+            menu.set(slot, icon, viewer -> openRecipe(plugin, viewer, type, 1));
         }
         menu.back(viewer -> MainMenu.open(plugin, viewer));
         player.openInventory(menu.getInventory());
     }
 
-    private static void openRecipe(FortfallPlugin plugin, Player player, CustomItem type) {
-        Menu menu = new Menu(27, MM.deserialize("<dark_gray>Recipe: ").append(MM.deserialize(type.displayName())));
-        if (Bukkit.getRecipe(new NamespacedKey(plugin, type.id())) instanceof ShapedRecipe recipe) {
+    /** Tiered items (Reinforced Obsidian, Mason's Pickaxe) page through their upgrade recipes with the arrows. */
+    private static void openRecipe(FortfallPlugin plugin, Player player, CustomItem type, int tier) {
+        String suffix = tier > 1 ? " " + io.github.andrew_pavlov_ua.fortfall.heart.FortressHearts.roman(tier) : "";
+        Menu menu = new Menu(27, MM.deserialize("<dark_gray>Recipe: ").append(MM.deserialize(type.displayName() + suffix)));
+        if (Bukkit.getRecipe(key(plugin, type, tier)) instanceof ShapedRecipe recipe) {
             String[] shape = recipe.getShape();
             for (int row = 0; row < shape.length; row++) {
                 for (int col = 0; col < shape[row].length(); col++) {
                     RecipeChoice choice = recipe.getChoiceMap().get(shape[row].charAt(col));
                     if (choice != null) {
-                        menu.set(row * 9 + 1 + col, choice.getItemStack(), viewer -> {});
+                        ItemStack shown = choice.getItemStack();
+                        if (tier > 1 && shown.getType() == type.material()) {
+                            shown = plugin.items().create(type, 1, tier - 1); // the recipe takes any, the craft checks the tier
+                        } else if (type == CustomItem.STAR_SPAWNER) {
+                            shown = shown.getType() == Material.SPAWNER ? named(Material.SPAWNER, "<gold>Blaze spawner") : shown.asQuantity(2); // 2 shards per slot
+                        }
+                        menu.set(row * 9 + 1 + col, shown, viewer -> {});
                     }
                 }
             }
         }
-        if (Bukkit.getRecipe(new NamespacedKey(plugin, type.id())) == null) {
-            menu.set(11, Menu.item(Material.NETHER_STAR, "<light_purple>Not craftable", "Win it in a Starfall (see /menu)"), viewer -> {});
+        if (tier > 1) {
+            menu.set(9, named(Material.ARROW, "<yellow>◀ Tier " + io.github.andrew_pavlov_ua.fortfall.heart.FortressHearts.roman(tier - 1) + " recipe"),
+                    viewer -> openRecipe(plugin, viewer, type, tier - 1));
+        }
+        if (Bukkit.getRecipe(key(plugin, type, tier + 1)) != null) {
+            menu.set(17, named(Material.SPECTRAL_ARROW, "<yellow>Upgrade to tier " + io.github.andrew_pavlov_ua.fortfall.heart.FortressHearts.roman(tier + 1) + " ▶"),
+                    viewer -> openRecipe(plugin, viewer, type, tier + 1));
+        }
+        if (Bukkit.getRecipe(key(plugin, type, tier)) == null) {
+            menu.set(11, Menu.item(Material.NETHER_STAR, "<light_purple>Not craftable", "Get it from Starfall, mob drops", "or /shop: see the item on the right"), viewer -> {});
         }
         menu.set(13, named(Material.ARROW, "<gray>Crafting table"), viewer -> {});
-        ItemStack result = plugin.items().create(type, 1);
+        ItemStack result = type == CustomItem.FORTRESS_HEART ? plugin.hearts().heartItem(1) : plugin.items().create(type, 1, tier);
         result.editMeta(meta -> {
             List<Component> lore = new ArrayList<>(Objects.requireNonNullElse(meta.lore(), List.of()));
             lore.add(Component.empty());
@@ -75,6 +91,10 @@ public final class RecipesMenu {
         menu.set(15, result, viewer -> {});
         menu.back(viewer -> open(plugin, viewer));
         player.openInventory(menu.getInventory());
+    }
+
+    private static NamespacedKey key(FortfallPlugin plugin, CustomItem type, int tier) {
+        return new NamespacedKey(plugin, tier > 1 ? type.id() + "_" + tier : type.id());
     }
 
     /** "Drops from Warden (25%)" lines from the drops config. */

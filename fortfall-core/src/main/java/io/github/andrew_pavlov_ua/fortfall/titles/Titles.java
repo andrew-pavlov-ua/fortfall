@@ -187,7 +187,9 @@ public final class Titles implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBalance(UserBalanceUpdateEvent event) {
         if (event.getPlayer() != null && event.getNewBalance().compareTo(BigDecimal.valueOf(1_000_000)) >= 0) {
-            award(event.getPlayer().getUniqueId(), Kind.TYCOON);
+            UUID id = event.getPlayer().getUniqueId();
+            // Vault deposits from async plugins (store, votes) fire this off the main thread; award() runs commands
+            Bukkit.getScheduler().runTask(plugin, () -> award(id, Kind.TYCOON));
         }
     }
 

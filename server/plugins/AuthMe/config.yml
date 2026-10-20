@@ -155,7 +155,7 @@ settings:
         - /totp
         # Max number of allowed registrations per IP
         # The value 0 means an unlimited number of registrations!
-        maxRegPerIp: 1
+        maxRegPerIp: 2 # siblings on one home IP; ngrok mode raises it
         # Minimum allowed username length
         minNicknameLength: 3
         # Maximum allowed username length
@@ -216,7 +216,7 @@ settings:
         # Should we protect the player inventory before logging in? Requires PacketEvents.
         ProtectInventoryBeforeLogIn: true
         # Should we deny the tabcomplete feature before logging in? Requires PacketEvents.
-        DenyTabCompleteBeforeLogin: false
+        DenyTabCompleteBeforeLogin: true
         # Should we display all other accounts from a player when he joins?
         # permission: /authme.admin.accounts
         displayOtherAccounts: true
@@ -226,9 +226,9 @@ settings:
         # Use "default" for the exact world spawn.
         spawnPriority: authme,essentials,cmi,multiverse,default
         # Maximum Login authorized by IP
-        maxLoginPerIp: 0
+        maxLoginPerIp: 3 # public host: no bot swarms from one IP (ngrok mode resets to 0)
         # Maximum Join authorized by IP
-        maxJoinPerIp: 0
+        maxJoinPerIp: 3
         # AuthMe will NEVER teleport players if set to true!
         noTeleport: false
         # Regex syntax for allowed chars in passwords. The default [!-~] allows all visible ASCII
@@ -289,6 +289,16 @@ settings:
         - '12345'
         - '54321'
         - '123456789'
+        - '1234567'
+        - '12345678'
+        - '1234567890'
+        - '111111'
+        - '000000'
+        - abc123
+        - password1
+        - qwerty123
+        - minecraft
+        - fortfall
         - help
     registration:
         # Enable registration on the server?
@@ -545,12 +555,13 @@ Security:
         requireForRegistration: false
     tempban:
         # Tempban a user's IP address if they enter the wrong password too many times
-        enableTempban: false
+        # Cracked accounts: a password is the only lock, so stop guessing. ngrok mode turns it off (one shared IP).
+        enableTempban: true
         # How many times a user can attempt to login before their IP being tempbanned
-        maxLoginTries: 10
+        maxLoginTries: 8
         # The length of time a IP address will be tempbanned in minutes
         # Default: 480 minutes, or 8 hours
-        tempbanLength: 480
+        tempbanLength: 60
         # How many minutes before resetting the count for failed logins by IP and username
         # Default: 480 minutes (8 hours)
         minutesBeforeCounterReset: 480

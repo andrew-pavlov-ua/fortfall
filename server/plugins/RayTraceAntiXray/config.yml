@@ -12,7 +12,9 @@ world-settings:
       # true also traces from the F5 camera (about 3x the CPU).
       ray-trace-third-person: false
       ray-trace-distance: 80.0
-      rehide-blocks: true
+      # false: a block you have seen stays visible until its chunk is resent. true turned chests to stone when
+      # you looked away, and standing on one then pushed you (chests are lower than the fake stone).
+      rehide-blocks: false
       rehide-distance: 76.0
       section-leap: false
       # Raised from 60 so storage rooms full of chests stay hidden.

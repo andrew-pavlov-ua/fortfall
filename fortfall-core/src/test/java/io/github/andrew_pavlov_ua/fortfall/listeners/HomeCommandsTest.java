@@ -28,4 +28,14 @@ class HomeCommandsTest {
         assertNull(HomeCommands.rewrite("/home bed"));
         assertNull(HomeCommands.rewrite("/home Steve:bed"));
     }
+
+    @Test
+    void homeNamePlayerBecomesPlayerColonName() {
+        assertEquals("/home Steve:base", HomeCommands.otherHome("/home base Steve"));
+        assertEquals("/essentials:home Steve:2", HomeCommands.otherHome("/essentials:home 2 Steve"));
+        assertEquals("Steve:home2", HomeCommands.rewrite(HomeCommands.otherHome("/home 2 Steve")).split(" ")[1]);
+        assertNull(HomeCommands.otherHome("/home base"));
+        assertNull(HomeCommands.otherHome("/home Steve:base x"));
+        assertNull(HomeCommands.otherHome("/sethome base Steve"));
+    }
 }

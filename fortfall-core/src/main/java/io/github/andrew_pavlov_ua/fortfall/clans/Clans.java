@@ -56,15 +56,18 @@ public final class Clans implements Listener, BasicCommand {
 
     /** A clan; members include the leader. */
     public static final class Clan {
-        final String tag;
+        String tag;
         String name;
         UUID leader;
+        UUID founder;  // who paid for it: gets the money back if staff delete the clan
+        double paid;
         final Set<UUID> members = new LinkedHashSet<>();
 
         Clan(String tag, String name, UUID leader) {
             this.tag = tag;
             this.name = name;
             this.leader = leader;
+            this.founder = leader;
             members.add(leader);
         }
 
@@ -91,6 +94,8 @@ public final class Clans implements Listener, BasicCommand {
         for (String key : data.getKeys(false)) {
             ConfigurationSection section = data.getConfigurationSection(key);
             Clan clan = new Clan(section.getString("tag", key), section.getString("name", key), UUID.fromString(section.getString("leader")));
+            clan.founder = UUID.fromString(section.getString("founder", section.getString("leader")));
+            clan.paid = section.getDouble("paid", plugin.getConfig().getDouble("clans.create-cost", 10000)); // older clans paid the cost of the time
             section.getStringList("members").forEach(id -> clan.members.add(UUID.fromString(id)));
             clans.put(key, clan);
             clan.members.forEach(id -> memberOf.put(id, clan));
@@ -163,6 +168,7 @@ public final class Clans implements Listener, BasicCommand {
             return;
         }
         Clan clan = new Clan(tag, name, player.getUniqueId());
+        clan.paid = cost;
         clans.put(tag.toLowerCase(Locale.ROOT), clan);
         memberOf.put(player.getUniqueId(), clan);
         prefix(player.getUniqueId(), clan);
@@ -290,6 +296,104 @@ public final class Clans implements Listener, BasicCommand {
             return;
         }
         tell(clan, "<white>" + player.getName() + "<gray>: <white>" + MM.escapeTags(message));
+    }
+
+    // ---------------------------------------------------------------- staff moderation (admin menu)
+
+    /** Every clan, for staff: click one to rename it, change its tag or delete it. */
+    public void moderate(Player admin) {
+        List<Clan> all = clans.values().stream().sorted(Comparator.comparing(c -> c.tag)).toList();
+        Menu menu = new Menu(54, MM.deserialize("<dark_red>Admin: clans (" + all.size() + ")"));
+        // shortcut: shows the first 45 clans, add pages once there are more
+        for (int i = 0; i < Math.min(45, all.size()); i++) {
+            Clan clan = all.get(i);
+            menu.set(i, Menu.item(Material.BLUE_BANNER, "<white>[" + clan.tag + "] " + clan.name,
+                    "Leader: " + Bukkit.getOfflinePlayer(clan.leader).getName(), "Members: " + clan.members.size(),
+                    "Founded by " + Bukkit.getOfflinePlayer(clan.founder).getName(), "<yellow>Click to moderate"), p -> moderate(p, clan));
+        }
+        if (all.isEmpty()) {
+            menu.set(22, Menu.item(Material.PAPER, "<gray>No clans yet"), p -> {});
+        }
+        menu.back(p -> io.github.andrew_pavlov_ua.fortfall.menus.AdminMenu.open(plugin, p));
+        admin.openInventory(menu.getInventory());
+    }
+
+    private void moderate(Player admin, Clan clan) {
+        Economy economy = plugin.economy();
+        String refund = economy == null ? String.valueOf(clan.paid) : economy.format(clan.paid);
+        Menu menu = new Menu(27, MM.deserialize("<dark_red>Admin: [" + clan.tag + "] " + clan.name));
+        menu.set(11, Menu.item(Material.NAME_TAG, "<yellow><b>Rename", "Now: " + clan.name, "3-20 letters, numbers or spaces"),
+                p -> TextPrompt.ask(plugin, p, "Rename [" + clan.tag + "]", "The new clan name.", "Name", clan.name, name -> {
+                    p.sendMessage(MM.deserialize(rename(clan, name)));
+                    moderate(p, clan);
+                }));
+        menu.set(13, Menu.item(Material.OAK_SIGN, "<yellow><b>Change tag", "Now: [" + clan.tag + "]", "2-5 letters or numbers"),
+                p -> TextPrompt.ask(plugin, p, "New tag for " + clan.name, "Shown in chat like [WAR].", "Tag", clan.tag, tag -> {
+                    p.sendMessage(MM.deserialize(retag(clan, tag)));
+                    moderate(p, clan);
+                }));
+        menu.set(15, Menu.item(Material.LAVA_BUCKET, "<red><b>Delete clan", "Removes every member.",
+                        refund + " goes back to " + Bukkit.getOfflinePlayer(clan.founder).getName() + ",", "who paid to found it.", "<red>Asks to confirm first"),
+                p -> MainMenu.confirm(plugin, p, "Delete [" + clan.tag + "]?", q -> {
+                    q.closeInventory();
+                    q.sendMessage(MM.deserialize(delete(clan)));
+                }, q -> moderate(q, clan)));
+        menu.back(this::moderate);
+        admin.openInventory(menu.getInventory());
+    }
+
+    String rename(Clan clan, String rawName) {
+        String name = cleanName(rawName);
+        if (name == null) {
+            return "<red>The name is 3-20 letters, numbers or spaces.";
+        }
+        if (clans.values().stream().anyMatch(c -> c != clan && c.name.equalsIgnoreCase(name))) {
+            return "<red>Another clan has that name.";
+        }
+        clan.name = name;
+        save();
+        tell(clan, "<yellow>Staff renamed the clan to " + name + ".");
+        return "<green>Renamed [" + clan.tag + "] to " + name + ".";
+    }
+
+    String retag(Clan clan, String rawTag) {
+        String tag = cleanTag(rawTag);
+        if (tag == null) {
+            return "<red>The tag is 2-5 letters or numbers.";
+        }
+        Clan taken = clans.get(tag.toLowerCase(Locale.ROOT));
+        if (taken != null && taken != clan) {
+            return "<red>Another clan has that tag.";
+        }
+        clans.remove(clan.tag.toLowerCase(Locale.ROOT));
+        clan.tag = tag;
+        clans.put(tag.toLowerCase(Locale.ROOT), clan);
+        clan.members.forEach(member -> prefix(member, clan));
+        save();
+        tell(clan, "<yellow>Staff changed the clan tag to [" + tag + "].");
+        return "<green>The clan's tag is now [" + tag + "].";
+    }
+
+    /** Staff delete: every member leaves and the founder gets back what they paid. */
+    String delete(Clan clan) {
+        if (!clans.containsValue(clan)) {
+            return "<red>That clan is already gone.";
+        }
+        tell(clan, "<red>Staff deleted the clan.");
+        OfflinePlayer founder = Bukkit.getOfflinePlayer(clan.founder);
+        Economy economy = plugin.economy();
+        boolean refunded = economy != null && clan.paid > 0 && economy.depositPlayer(founder, clan.paid).transactionSuccess();
+        for (UUID member : List.copyOf(clan.members)) {
+            remove(clan, member, "left as staff deleted the clan");
+        }
+        clans.remove(clan.tag.toLowerCase(Locale.ROOT));
+        save();
+        String money = economy == null ? String.valueOf(clan.paid) : economy.format(clan.paid);
+        if (refunded && founder.getPlayer() != null) {
+            founder.getPlayer().sendMessage(MM.deserialize("<yellow>Staff deleted your clan [" + clan.tag + "]. You got your " + money + " back."));
+        }
+        return refunded ? "<green>Deleted [" + clan.tag + "] and gave " + money + " back to " + founder.getName() + "."
+                : "<yellow>Deleted [" + clan.tag + "]. No money went back (nothing paid, or no economy).";
     }
 
     private void tell(Clan clan, String message) {
@@ -512,6 +616,8 @@ public final class Clans implements Listener, BasicCommand {
             data.set(key + ".tag", clan.tag);
             data.set(key + ".name", clan.name);
             data.set(key + ".leader", clan.leader.toString());
+            data.set(key + ".founder", clan.founder.toString());
+            data.set(key + ".paid", clan.paid);
             data.set(key + ".members", new ArrayList<>(clan.members.stream().map(UUID::toString).toList()));
         });
         try {

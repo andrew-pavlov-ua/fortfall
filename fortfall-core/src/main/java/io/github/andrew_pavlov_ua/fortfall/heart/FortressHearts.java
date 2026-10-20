@@ -42,10 +42,11 @@ import org.jetbrains.annotations.Nullable;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Fortress Hearts: one per player, placed in their own claim. Holds a Treasury (10% of earnings flow in), gives
+ * Fortress Hearts: one per claim (a player can have one in each of their claims). Holds a Treasury (10% of earnings flow in), gives
  * level-based bonuses boosted by friends' Hearts nearby, and can be cracked by raiders (60s+ channel) to steal part
  * of the Treasury.
  */
@@ -84,6 +85,10 @@ public final class FortressHearts implements Listener {
         return store;
     }
 
+    public long upkeepHours() {
+        return plugin.getConfig().getLong("reinforced-obsidian.upkeep-hours", 24);
+    }
+
     public HeartRules rules() {
         return HeartRules.from(plugin.getConfig().getConfigurationSection("heart"));
     }
@@ -94,6 +99,7 @@ public final class FortressHearts implements Listener {
         ItemStack stack = plugin.items().create(CustomItem.FORTRESS_HEART, 1);
         stack.editMeta(meta -> {
             meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
+            meta.displayName(MM.deserialize("<!i>" + CustomItem.FORTRESS_HEART.displayName() + " " + roman(level))); // level shows in /ah listings
             var lore = new java.util.ArrayList<>(java.util.Objects.requireNonNullElse(meta.lore(), java.util.List.of()));
             lore.addFirst(MM.deserialize("<!i><gold>Level " + roman(level)));
             meta.lore(lore);
@@ -107,11 +113,11 @@ public final class FortressHearts implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        Heart existing = store.of(player.getUniqueId());
         Claim claim = GriefPrevention.instance.dataStore.getClaimAt(event.getBlock().getLocation(), false, null);
+        Heart existing = claim == null ? null : heartIn(claim);
         if (existing != null) {
             event.setCancelled(true);
-            player.sendMessage(MM.deserialize("<red>You already have a Fortress Heart at " + coords(existing.location) + ". One per player."));
+            player.sendMessage(MM.deserialize("<red>This claim already has a Fortress Heart at " + coords(existing.location) + ". One per claim."));
             return;
         }
         if (claim == null || claim.isAdminClaim() || !player.getUniqueId().equals(claim.getOwnerID())) {
@@ -122,11 +128,18 @@ public final class FortressHearts implements Listener {
         int level = event.getItemInHand().getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
         Heart heart = store.create(player.getUniqueId(), event.getBlock().getLocation(), level);
         plugin.titles().award(player.getUniqueId(), io.github.andrew_pavlov_ua.fortfall.titles.Titles.Kind.LANDLORD);
-        syncClaimBonus(heart);
+        syncClaimBonus(heart.owner);
         player.showTitle(Title.title(MM.deserialize("<gold><b>Fortress Heart"), MM.deserialize("<gray>Your base has a soul. Right-click it.")));
         player.playSound(player, Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.8f);
         player.sendMessage(MM.deserialize("<gold>Fortress Heart placed (level " + roman(level) + ").</gold> <gray>10% of what you earn now goes into its "
                 + "Treasury. Raiders who crack it steal part of it. Right-click it to upgrade, deposit or withdraw."));
+    }
+
+    /** Places a Heart without an item (the admin showcase base); the caller has set the block. */
+    public Heart place(UUID owner, Location at, int level) {
+        Heart heart = store.create(owner, at, level);
+        syncClaimBonus(owner);
+        return heart;
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -163,7 +176,7 @@ public final class FortressHearts implements Listener {
         }
     }
 
-    /** Owner, friends and trusted players open its menu; anyone else starts cracking it. */
+    /** Owner, friends, trusted players and spectators open its menu; anyone else starts cracking it. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) {
@@ -175,7 +188,7 @@ public final class FortressHearts implements Listener {
         }
         event.setCancelled(true);
         Player player = event.getPlayer();
-        if (isAlly(player, heart)) {
+        if (isAlly(player, heart) || player.getGameMode() == org.bukkit.GameMode.SPECTATOR) { // spectators look, never crack: the menu is view-only unless you own it
             HeartMenu.open(plugin, this, player, heart);
         } else {
             startCrack(player, heart);
@@ -264,7 +277,7 @@ public final class FortressHearts implements Listener {
         heart.level = Math.max(1, heart.level - 1);
         heart.shieldUntil = System.currentTimeMillis() + rules.shieldHours() * 3_600_000L;
         store.save();
-        syncClaimBonus(heart);
+        syncClaimBonus(heart.owner);
         if (stolen > 0 && plugin.economy() != null) {
             plugin.economy().depositPlayer(raider, stolen);
         }
@@ -330,6 +343,9 @@ public final class FortressHearts implements Listener {
         if (data.inPvpCombat() || beingCracked(heart)) {
             return "<red>You can't withdraw while in combat or while your Heart is being cracked.";
         }
+        if (heartAt(player.getLocation()) != heart && raiderInside(heart)) { // /heart works from anywhere: no emptying it the moment raiders break in
+            return "<red>Raiders are inside this base. Go to your Heart to withdraw.";
+        }
         if (amount <= 0 || amount > heart.treasury || plugin.economy() == null) {
             return "<red>The Treasury only holds " + format(heart.treasury) + ".";
         }
@@ -341,6 +357,7 @@ public final class FortressHearts implements Listener {
         } finally {
             payingOut = false;
         }
+        syncClaimBonus(heart.owner); // a richer Heart may be the main one now
         return "<green>Withdrew " + format(amount) + " from your Treasury.";
     }
 
@@ -352,6 +369,7 @@ public final class FortressHearts implements Listener {
         }
         heart.treasury += amount;
         store.save();
+        syncClaimBonus(heart.owner);
         return "<green>Deposited " + format(amount) + " into your Treasury.";
     }
 
@@ -364,12 +382,27 @@ public final class FortressHearts implements Listener {
         if (heart.treasury > 0) {
             player.sendMessage(MM.deserialize(withdraw(player, heart, heart.treasury)));
         }
+        takeShards(player, heart);
         heart.level = Math.max(1, heart.level);
         removeClaimBonus(heart);
         store.remove(heart);
+        syncClaimBonus(heart.owner); // another Heart may be the main one now
         heart.block().setType(org.bukkit.Material.AIR);
         player.getInventory().addItem(heartItem(heart.level)).values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
         player.sendMessage(MM.deserialize("<gold>Fortress Heart picked up (level " + roman(heart.level) + ")."));
+    }
+
+    /** Hands the Star Shards found by Star Shard Spawners to the owner. */
+    public String takeShards(Player player, Heart heart) {
+        if (heart.starShards <= 0) {
+            return "<gray>No Star Shards stored. Star Shard Spawners put the ones they find here.";
+        }
+        int shards = heart.starShards;
+        heart.starShards = 0;
+        store.save();
+        player.getInventory().addItem(plugin.items().create(CustomItem.STAR_SHARD, shards))
+                .values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+        return "<light_purple>Took " + shards + " Star Shard" + (shards == 1 ? "" : "s") + " from your Heart.";
     }
 
     // ---------------------------------------------------------------- bonuses
@@ -380,10 +413,10 @@ public final class FortressHearts implements Listener {
         int range = rules.resonanceRange();
         int nearby = 0;
         for (UUID friend : plugin.friends().allies(heart.owner)) {
-            Heart other = store.of(friend);
-            if (other != null && other.location.getWorld() == heart.location.getWorld()
-                    && other.location.distanceSquared(heart.location) <= (double) range * range) {
-                nearby++;
+            boolean near = store.allOf(friend).stream().anyMatch(other -> other.location.getWorld() == heart.location.getWorld()
+                    && other.location.distanceSquared(heart.location) <= (double) range * range);
+            if (near) {
+                nearby++; // one per friend, however many Hearts they have there
             }
         }
         return rules.effectiveLevel(heart.level, nearby);
@@ -396,7 +429,7 @@ public final class FortressHearts implements Listener {
     /** Hearth aura: Regeneration I (and Haste I from effective level 3) for the owner and friends in the owner's claim, also mid-fight. */
     private void auraTick() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            Heart heart = heartOfClaimAt(player.getLocation());
+            Heart heart = heartAt(player.getLocation());
             if (heart == null || !(heart.owner.equals(player.getUniqueId()) || plugin.friends().allies(heart.owner).contains(player.getUniqueId()))) {
                 continue;
             }
@@ -411,14 +444,15 @@ public final class FortressHearts implements Listener {
         long now = System.currentTimeMillis();
         HeartRules rules = rules();
         for (Heart heart : store.all()) {
+            // Only the main Heart earns interest (else every extra claim's Heart would add another daily cap).
             // Whole dollars only: the clock keeps running until at least $1 has built up.
-            double interest = Math.floor(rules.interest(heart.treasury, now - heart.interestAt));
-            if (interest >= 1 || heart.treasury <= 0) {
-                heart.treasury += Math.max(0, interest);
+            double interest = isMain(heart) ? Math.floor(rules.interest(heart.treasury, now - heart.interestAt)) : 0;
+            if (interest >= 1 || heart.treasury <= 0 || !isMain(heart)) {
+                heart.treasury += interest;
                 heart.interestAt = now;
             }
-            syncClaimBonus(heart);
         }
+        store.all().stream().map(heart -> heart.owner).distinct().toList().forEach(this::syncClaimBonus);
         if (plugin.getServer().getPluginManager().isPluginEnabled("SmartSpawner")) {
             HeartSpawners.apply(this, plugin.getConfig().getLong("heart.spawner-base-delay-ticks", 500));
         }
@@ -437,11 +471,21 @@ public final class FortressHearts implements Listener {
         }
     }
 
-    /** Claim blocks: claim-blocks-per-level x effective level, kept in GriefPrevention's bonus by the difference. */
-    private void syncClaimBonus(Heart heart) {
-        int wanted = rules().claimBlocksPerLevel() * effectiveLevel(heart);
-        adjustBonus(heart, wanted - heart.claimBonusApplied);
-        heart.claimBonusApplied = wanted;
+    /** The owner's main Heart (highest level, then richest): only it gives claim blocks and earns interest. */
+    public boolean isMain(Heart heart) {
+        return store.of(heart.owner) == heart;
+    }
+
+    /**
+     * Claim blocks: claim-blocks-per-level x effective level of the owner's main Heart only (one Heart per claim would
+     * otherwise stack bonuses with every small claim), kept in GriefPrevention's bonus by the difference.
+     */
+    private void syncClaimBonus(UUID owner) {
+        for (Heart heart : store.allOf(owner)) {
+            int wanted = isMain(heart) ? rules().claimBlocksPerLevel() * effectiveLevel(heart) : 0;
+            adjustBonus(heart, wanted - heart.claimBonusApplied);
+            heart.claimBonusApplied = wanted;
+        }
     }
 
     private void removeClaimBonus(Heart heart) {
@@ -462,7 +506,7 @@ public final class FortressHearts implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onSpawn(CreatureSpawnEvent event) {
         if (event.getEntity() instanceof Monster && event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NATURAL) {
-            Heart heart = heartOfClaimAt(event.getLocation());
+            Heart heart = heartAt(event.getLocation());
             if (heart != null && heart.noHostileMobs) {
                 event.setCancelled(true);
             }
@@ -507,7 +551,7 @@ public final class FortressHearts implements Listener {
         if (to == null || to == GriefPrevention.instance.dataStore.getClaimAt(from, false, to) || to.getOwnerID() == null) {
             return;
         }
-        Heart heart = store.of(to.getOwnerID());
+        Heart heart = heartIn(to);
         if (heart == null || isAlly(player, heart) || to.checkPermission(player, ClaimPermission.Build, null) == null) {
             return;
         }
@@ -522,9 +566,35 @@ public final class FortressHearts implements Listener {
 
     // ---------------------------------------------------------------- helpers
 
-    private @Nullable Heart heartOfClaimAt(Location location) {
+    /** True if a player who isn't the owner or one of their allies stands in this Heart's claim. */
+    private boolean raiderInside(Heart heart) {
+        Set<UUID> allies = plugin.friends().allies(heart.owner);
+        for (Player other : plugin.getServer().getOnlinePlayers()) {
+            if (other.getGameMode() != org.bukkit.GameMode.SPECTATOR && !other.getUniqueId().equals(heart.owner) && !allies.contains(other.getUniqueId()) && heartAt(other.getLocation()) == heart) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The Heart of the claim at this spot (each claim has at most one), or null. */
+    public @Nullable Heart heartAt(Location location) {
         Claim claim = GriefPrevention.instance.dataStore.getClaimAt(location, false, null);
-        return claim == null || claim.getOwnerID() == null ? null : store.of(claim.getOwnerID());
+        return claim == null ? null : heartIn(claim);
+    }
+
+    /** The Heart inside this claim (subdivisions count as their whole claim). */
+    public @Nullable Heart heartIn(Claim claim) {
+        Claim top = claim.parent != null ? claim.parent : claim;
+        if (top.getOwnerID() == null) {
+            return null;
+        }
+        for (Heart heart : store.allOf(top.getOwnerID())) {
+            if (top.contains(heart.location, true, false)) {
+                return heart;
+            }
+        }
+        return null;
     }
 
     /** Owner or friend of the owner. */
@@ -584,7 +654,7 @@ public final class FortressHearts implements Listener {
             }
         }
         if (shards < cost.starShards()) {
-            return "<red>You need " + cost.starShards() + " Star Shards (win them in a Starfall).";
+            return "<red>You need " + cost.starShards() + " Star Shards (win a Starfall, or take the ones your Star Shard Spawners found).";
         }
         if (plugin.economy() == null || !plugin.economy().has(player, cost.money())) {
             return "<red>You need " + format(cost.money()) + ".";
@@ -604,7 +674,7 @@ public final class FortressHearts implements Listener {
         if (heart.level >= 5) {
             plugin.titles().award(player.getUniqueId(), io.github.andrew_pavlov_ua.fortfall.titles.Titles.Kind.FORTRESS_LORD);
         }
-        syncClaimBonus(heart);
+        syncClaimBonus(heart.owner);
         player.playSound(player, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         plugin.cases().heartUpgraded(player, heart.level);
         return "<gold><b>Fortress Heart upgraded to level " + roman(heart.level) + "!";

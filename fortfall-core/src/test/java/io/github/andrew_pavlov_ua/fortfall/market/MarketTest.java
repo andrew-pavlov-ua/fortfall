@@ -14,10 +14,11 @@ class MarketTest {
     }
 
     @Test
-    void pricesAreWholeDollarsAndNeverZero() {
+    void pricesAreInCentsAndNeverZero() {
         assertEquals(80, Market.price(80, 1.0));
         assertEquals(40, Market.price(80, 0.5));
-        assertEquals(1, Market.price(2, 0.4));
-        assertEquals(1, Market.price(1, 0.4));
+        assertEquals(0.8, Market.price(2, 0.4));
+        assertEquals(0.02, Market.price(0.05, 0.4));
+        assertEquals(0.01, Market.price(0.01, 0.4));
     }
 }

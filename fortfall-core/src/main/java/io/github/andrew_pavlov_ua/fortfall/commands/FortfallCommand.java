@@ -2,6 +2,7 @@ package io.github.andrew_pavlov_ua.fortfall.commands;
 
 import io.github.andrew_pavlov_ua.fortfall.FortfallPlugin;
 import io.github.andrew_pavlov_ua.fortfall.items.CustomItem;
+import org.bukkit.inventory.ItemStack;
 import io.github.andrew_pavlov_ua.fortfall.menus.AdminMenu;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -16,7 +17,7 @@ import java.util.Collection;
 import java.util.List;
 
 public final class FortfallCommand implements BasicCommand {
-    private static final String USAGE = "Usage: /fortfall events | spawn build | spawn preview | season end | give <player> <item> [amount] | reload | backup | starfall [warning seconds|stop]";
+    private static final String USAGE = "Usage: /fortfall events | showcase | spawn build | spawn preview | season end | give <player> <item> [amount] [tier] | reload | backup | starfall [warning seconds|stop]";
     private final FortfallPlugin plugin;
 
     public FortfallCommand(FortfallPlugin plugin) {
@@ -29,6 +30,15 @@ public final class FortfallCommand implements BasicCommand {
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
             plugin.reloadConfig();
             sender.sendPlainMessage("FORTFALL config reloaded.");
+            return;
+        }
+        if (args.length == 1 && args[0].equalsIgnoreCase("showcase")) {
+            if (stack.getExecutor() instanceof Player player) {
+                player.sendMessage(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(
+                        io.github.andrew_pavlov_ua.fortfall.raid.ShowcaseBase.build(plugin, player)));
+            } else {
+                sender.sendPlainMessage("Players only: it's built under where you stand.");
+            }
             return;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("events")) {
@@ -84,21 +94,25 @@ public final class FortfallCommand implements BasicCommand {
             return;
         }
         int amount;
+        int tier;
         try {
             amount = args.length > 3 ? Math.clamp(Integer.parseInt(args[3]), 1, 64) : 1;
+            tier = args.length > 4 ? Math.clamp(Integer.parseInt(args[4]), 1, 5) : 1;
         } catch (NumberFormatException exception) {
             sender.sendPlainMessage(USAGE);
             return;
         }
-        target.getInventory().addItem(plugin.items().create(type, amount))
+        ItemStack given = type == CustomItem.FORTRESS_HEART ? plugin.hearts().heartItem(tier) : plugin.items().create(type, amount, tier);
+        int count = given.getAmount(); // a Heart is always one; addItem may change the stack
+        target.getInventory().addItem(given)
                 .values().forEach(left -> target.getWorld().dropItemNaturally(target.getLocation(), left));
-        sender.sendPlainMessage("Gave " + amount + "x " + type.id() + " to " + target.getName() + ".");
+        sender.sendPlainMessage("Gave " + count + "x " + type.id() + " to " + target.getName() + ".");
     }
 
     @Override
     public @NotNull Collection<String> suggest(@NotNull CommandSourceStack stack, @NotNull String[] args) {
         if (args.length <= 1) {
-            return List.of("events", "spawn", "season", "give", "reload", "backup", "starfall");
+            return List.of("events", "showcase", "spawn", "season", "give", "reload", "backup", "starfall");
         }
         if (args[0].equalsIgnoreCase("season")) {
             return args.length == 2 ? List.of("end") : List.of();

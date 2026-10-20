@@ -28,10 +28,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.andrew_pavlov_ua.fortfall.orders.OrderSales.Fill;
+
 /**
  * /sellgui (and the SELL kiosk, /menu → Sell): put items in the top 5 rows; the button shows what each one sells for
- * and the total. Click SELL (or just close) to sell everything with a /worth price. Custom items and anything without
- * a price go back to the player, named, with a hint where to sell them instead.
+ * and the total. Click SELL (or just close) to sell. Each item first fills players' buy orders that pay more than the
+ * server, best price first (OrderSales); what's left sells at the /worth price. Anything nobody buys goes back to the
+ * player, named, with a hint where to sell it instead.
  */
 public final class SellMenu implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
@@ -75,6 +78,11 @@ public final class SellMenu implements Listener {
         return base == null ? null : BigDecimal.valueOf(plugin.market().price(stack.getType(), base.doubleValue()));
     }
 
+    /** Balances stay whole dollars: a sale pays its total rounded down (64 stone at $0.05 = $3). */
+    static BigDecimal payout(BigDecimal total) {
+        return total.setScale(0, java.math.RoundingMode.FLOOR);
+    }
+
     /** Full /worth price before the market moves it (null if it can't be sold here). */
     private @Nullable BigDecimal basePrice(ItemStack stack) {
         Essentials essentials = Bukkit.getPluginManager().getPlugin("Essentials") instanceof Essentials e ? e : null;
@@ -88,6 +96,10 @@ public final class SellMenu implements Listener {
 
     /** /market: every item the server buys, with today's price and how far the market moved it. */
     public static void openPrices(Player player) {
+        openPrices(player, 0);
+    }
+
+    private static void openPrices(Player player, int page) {
         Economy economy = instance.plugin.economy();
         List<Material> sellable = new ArrayList<>();
         for (Material material : Material.values()) {
@@ -96,15 +108,11 @@ public final class SellMenu implements Listener {
             }
         }
         sellable.sort(java.util.Comparator.comparingDouble((Material m) -> instance.basePrice(ItemStack.of(m)).doubleValue()).reversed());
-        Menu menu = new Menu(54, MM.deserialize("<dark_gray>Market: what the server buys"));
+        int pages = Math.max(1, (sellable.size() + 44) / 45);
+        int shown = Math.clamp(page, 0, pages - 1);
+        Menu menu = new Menu(54, MM.deserialize("<dark_gray>Market: what the server buys (" + (shown + 1) + "/" + pages + ")"));
         int slot = 0;
-        for (Material material : sellable) {
-            if (slot == 45) {
-                slot++; // the back button
-            }
-            if (slot >= 54) {
-                break;
-            }
+        for (Material material : sellable.subList(shown * 45, Math.min(sellable.size(), shown * 45 + 45))) {
             double base = instance.basePrice(ItemStack.of(material)).doubleValue();
             int change = instance.plugin.market().percent(material);
             String now = format(economy, instance.plugin.market().price(material, base));
@@ -112,6 +120,12 @@ public final class SellMenu implements Listener {
                     change == 0 ? "<green>" + now + " each <gray>(full price)" : "<yellow>" + now + " each <red>(" + change + "%)",
                     change == 0 ? "" : "Full price " + format(economy, base) + ", recovering",
                     "", "Sold a lot lately = cheaper for a while.", "Sell: /sell hand, /sell all, /sellgui"), p -> {});
+        }
+        if (shown > 0) {
+            menu.set(48, Menu.item(Material.ARROW, "<yellow>« Previous page"), p -> openPrices(p, shown - 1));
+        }
+        if (shown < pages - 1) {
+            menu.set(50, Menu.item(Material.ARROW, "<yellow>Next page »", "Cheaper items"), p -> openPrices(p, shown + 1));
         }
         menu.back(p -> MainMenu.open(instance.plugin, p));
         player.openInventory(menu.getInventory());
@@ -124,6 +138,8 @@ public final class SellMenu implements Listener {
         Map<String, Integer> counts = new LinkedHashMap<>();
         List<String> unsellable = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
+        Map<java.util.UUID, Integer> claims = new java.util.HashMap<>();
+        Player viewer = inventory.getViewers().isEmpty() ? null : (Player) inventory.getViewers().getFirst();
         for (int slot = 0; slot < ITEM_SLOTS; slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack == null || stack.isEmpty()) {
@@ -131,6 +147,16 @@ public final class SellMenu implements Listener {
             }
             String name = MM.serialize(stack.effectiveName()); // vanilla names stay <lang:...> tags: the client translates them
             BigDecimal price = price(stack);
+            for (Fill fill : viewer == null ? List.<Fill>of() : fills(viewer, stack, price, claims)) {
+                BigDecimal paid = BigDecimal.valueOf(fill.pricePerItem() * fill.amount());
+                sold.merge(name + " <aqua>(buy order)</aqua>", paid, BigDecimal::add);
+                counts.merge(name + " <aqua>(buy order)</aqua>", fill.amount(), Integer::sum);
+                total = total.add(paid);
+                stack = stack.asQuantity(stack.getAmount() - fill.amount());
+            }
+            if (stack.getAmount() <= 0) {
+                continue;
+            }
             if (price == null) {
                 if (!unsellable.contains(name)) {
                     unsellable.add(name);
@@ -152,7 +178,7 @@ public final class SellMenu implements Listener {
             lore.add("Prices: /worth while holding an item.");
         }
         sold.forEach((name, value) -> lore.add("<white>" + counts.get(name) + "× " + name + " <gray>→ <green>" + format(economy, value.doubleValue())));
-        unsellable.forEach(name -> lore.add("<red>✗ " + name + " <gray>(no price, enchanted or damaged: try /ah)"));
+        unsellable.forEach(name -> lore.add("<red>✗ " + name + " <gray>(no server price or buy order: try /ah)"));
         lore.add("");
         lore.add(total.signum() > 0 ? "<yellow>Click to sell, or just close" : "<gray>Nothing to sell yet");
         if (lore.size() > 22) { // keep the tooltip on screen
@@ -161,7 +187,7 @@ public final class SellMenu implements Listener {
             lore.add(19, "<gray>…and " + hidden + " more");
         }
         inventory.setItem(SELL_SLOT, Menu.item(total.signum() > 0 ? Material.EMERALD_BLOCK : Material.GRAY_DYE,
-                "<green><b>SELL for " + format(economy, total.doubleValue()), lore.toArray(String[]::new)));
+                "<green><b>SELL for " + format(economy, payout(total).doubleValue()), lore.toArray(String[]::new)));
     }
 
     private static String format(@Nullable Economy economy, double amount) {
@@ -233,7 +259,7 @@ public final class SellMenu implements Listener {
     public static void sellAll(Player player) {
         instance.sellSlots(player, player.getInventory(), 0, 36);
         if (!instance.soldSomething) {
-            player.sendMessage(MM.deserialize("<gray>Nothing in your inventory has a server price. See /guide → Money."));
+            player.sendMessage(MM.deserialize("<gray>Nothing in your inventory has a server price or a buy order. See /guide → Money."));
         }
     }
 
@@ -246,12 +272,29 @@ public final class SellMenu implements Listener {
         int sold = 0;
         List<ItemStack> unsold = new ArrayList<>();
         List<Runnable> marketMoves = new ArrayList<>();
+        List<Runnable> deliveries = new ArrayList<>();
+        Map<java.util.UUID, Integer> claims = new java.util.HashMap<>();
+        int toOrders = 0;
+        double orderTotal = 0;
         for (int slot = from; slot < to; slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack == null || stack.isEmpty()) {
                 continue;
             }
             BigDecimal price = price(stack);
+            List<Fill> fills = fills(player, stack, price, claims);
+            if (!fills.isEmpty()) { // best-paying buy orders first
+                ItemStack offered = stack.clone();
+                deliveries.add(() -> io.github.andrew_pavlov_ua.fortfall.orders.OrderSales.deliver(player, offered, fills));
+                int filled = fills.stream().mapToInt(Fill::amount).sum();
+                toOrders += filled;
+                orderTotal += fills.stream().mapToDouble(f -> f.pricePerItem() * f.amount()).sum();
+                stack = stack.asQuantity(stack.getAmount() - filled);
+                inventory.setItem(slot, stack.getAmount() > 0 ? stack : null);
+                if (stack.getAmount() <= 0) {
+                    continue;
+                }
+            }
             if (price == null) {
                 unsold.add(stack);
                 continue;
@@ -263,20 +306,37 @@ public final class SellMenu implements Listener {
             inventory.setItem(slot, null);
         }
         marketMoves.forEach(Runnable::run); // after pricing, so one sale is priced as shown on the SELL button
-        soldSomething = sold > 0;
+        deliveries.forEach(Runnable::run);
+        if (toOrders > 0) {
+            player.sendMessage(MM.deserialize("<aqua>Sent " + toOrders + " item" + (toOrders == 1 ? "" : "s") + " to players' buy orders for <b>"
+                    + economy.format(orderTotal) + "</b></aqua> <gray>(paid by the orders, best price first)."));
+        }
+        soldSomething = sold > 0 || toOrders > 0;
         if (sold > 0) {
             plugin.journey().done(player, "sell");
-            economy.depositPlayer(player, total.doubleValue());
-            player.sendMessage(MM.deserialize("<green>Sold " + sold + " item" + (sold == 1 ? "" : "s") + " for <b>" + economy.format(total.doubleValue()) + "</b>."));
+            double paid = payout(total).doubleValue();
+            if (paid > 0) {
+                economy.depositPlayer(player, paid);
+            }
+            player.sendMessage(MM.deserialize("<green>Sold " + sold + " item" + (sold == 1 ? "" : "s") + " for <b>" + economy.format(paid) + "</b>."
+                    + (paid == 0 ? " <gray>(cheap blocks pay in bulk: a stack of stone is about $3)" : "")));
             player.playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
         }
         return unsold;
     }
 
+    /** Buy orders that would take part of this stack, if DonutOrders is running. Only orders above the server price. */
+    private List<Fill> fills(Player player, ItemStack stack, @Nullable BigDecimal serverPrice, Map<java.util.UUID, Integer> claims) {
+        if (!plugin.getServer().getPluginManager().isPluginEnabled("DonutOrders")) {
+            return List.of();
+        }
+        return io.github.andrew_pavlov_ua.fortfall.orders.OrderSales.plan(player, stack, serverPrice == null ? 0 : serverPrice.doubleValue(), claims);
+    }
+
     private void tellUnsold(Player player, List<ItemStack> unsold, String verb) {
         Component names = Component.join(net.kyori.adventure.text.JoinConfiguration.commas(true),
                 unsold.stream().map(ItemStack::effectiveName).distinct().toList());
-        player.sendMessage(Component.text(verb + " (no server price, or enchanted/damaged): ", NamedTextColor.GRAY).append(names.color(NamedTextColor.WHITE))
+        player.sendMessage(Component.text(verb + " (no server price or buy order for it): ", NamedTextColor.GRAY).append(names.color(NamedTextColor.WHITE))
                 .append(Component.text(". Sell those to players on /ah.", NamedTextColor.GRAY)).decoration(TextDecoration.ITALIC, false));
     }
 }

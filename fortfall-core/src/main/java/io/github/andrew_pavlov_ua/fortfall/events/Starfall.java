@@ -40,7 +40,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Starfall: every few hours (with enough players online) a Star crashes at a random wild spot after a warning.
  * Its beacon core is guarded; whoever right-clicks it and survives a channel without taking damage wins Star Shards
- * and money. The only source of Star Shards.
+ * and money. The main source of Star Shards (Star Shard Spawners find a few more).
  */
 public final class Starfall implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
@@ -169,31 +169,69 @@ public final class Starfall implements Listener {
             }
         }
         core = ground.getRelative(0, 1, 0);
+        keepLoaded(true); // guards aren't saved with the chunk, so an unloaded Star would lose them all
         place(core, Material.BEACON);
         place(core.getRelative(0, 1, 0), Material.PURPLE_STAINED_GLASS);
         int count = plugin.getConfig().getInt("starfall.guards", 6);
         for (int i = 0; i < count; i++) {
-            Location at = core.getLocation().add(ThreadLocalRandom.current().nextInt(-6, 7), 0, ThreadLocalRandom.current().nextInt(-6, 7));
-            at = world.getHighestBlockAt(at).getLocation().add(0.5, 1, 0.5);
-            guards.add(world.spawnEntity(at, GUARDS[i % GUARDS.length], org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, entity -> {
-                entity.addScoreboardTag(GUARD_TAG);
-                entity.customName(MM.deserialize("<light_purple>Star Guardian"));
-                entity.setPersistent(false);
-                if (entity instanceof LivingEntity living) {
-                    living.setRemoveWhenFarAway(false);
-                    AttributeInstance health = living.getAttribute(Attribute.MAX_HEALTH);
-                    if (health != null) {
-                        health.setBaseValue(health.getBaseValue() * 2);
-                        living.setHealth(health.getValue());
-                    }
-                }
-            }));
+            spawnGuard(world, i, 6);
         }
         state = State.LANDED;
         fadeAt = System.currentTimeMillis() + minutes("despawn-minutes", 20);
         plugin.getServer().getOnlinePlayers().forEach(p -> p.hideBossBar(countdown));
         plugin.getServer().broadcast(MM.deserialize("<light_purple><b>☄ The Star has landed</b> <gray>at <white>" + coords(core.getLocation())
-                + "</white>. Right-click the beacon and survive " + channelLength() + "s to win it!"));
+                + "</white>. Defeat its Star Guardians, then right-click the beacon and survive " + channelLength() + "s to win it!"));
+    }
+
+    /** The 5x5 chunks around the Star, which covers where guards spawn and roam. */
+    private void keepLoaded(boolean keep) {
+        World world = core.getWorld();
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                int cx = (core.getX() >> 4) + dx, cz = (core.getZ() >> 4) + dz;
+                if (keep) {
+                    world.addPluginChunkTicket(cx, cz, plugin);
+                } else {
+                    world.removePluginChunkTicket(cx, cz, plugin);
+                }
+            }
+        }
+    }
+
+    /** An armored Star Guardian somewhere within {@code radius} of the core. */
+    private void spawnGuard(World world, int i, int radius) {
+        Location at = core.getLocation().add(ThreadLocalRandom.current().nextInt(-radius, radius + 1), 0, ThreadLocalRandom.current().nextInt(-radius, radius + 1));
+        at = world.getHighestBlockAt(at).getLocation().add(0.5, 1, 0.5);
+        double healthTimes = plugin.getConfig().getDouble("starfall.guard-health", 3);
+        guards.add(world.spawnEntity(at, GUARDS[i % GUARDS.length], org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, entity -> {
+            entity.addScoreboardTag(GUARD_TAG);
+            entity.customName(MM.deserialize("<light_purple>Star Guardian"));
+            entity.setPersistent(false);
+            if (entity instanceof LivingEntity living) {
+                living.setRemoveWhenFarAway(false);
+                scale(living, Attribute.MAX_HEALTH, healthTimes);
+                living.setHealth(living.getAttribute(Attribute.MAX_HEALTH).getValue());
+                scale(living, Attribute.ATTACK_DAMAGE, 1.5);
+                scale(living, Attribute.MOVEMENT_SPEED, 1.15);
+                org.bukkit.inventory.EntityEquipment gear = living.getEquipment();
+                if (gear != null) { // diamond armor that never drops, so guards can't be farmed for it
+                    gear.setHelmet(new org.bukkit.inventory.ItemStack(Material.DIAMOND_HELMET), true);
+                    gear.setChestplate(new org.bukkit.inventory.ItemStack(Material.DIAMOND_CHESTPLATE), true);
+                    gear.setLeggings(new org.bukkit.inventory.ItemStack(Material.DIAMOND_LEGGINGS), true);
+                    gear.setBoots(new org.bukkit.inventory.ItemStack(Material.DIAMOND_BOOTS), true);
+                    for (org.bukkit.inventory.EquipmentSlot slot : org.bukkit.inventory.EquipmentSlot.values()) {
+                        gear.setDropChance(slot, 0f);
+                    }
+                }
+            }
+        }));
+    }
+
+    private static void scale(LivingEntity living, Attribute attribute, double times) {
+        AttributeInstance value = living.getAttribute(attribute);
+        if (value != null) {
+            value.setBaseValue(value.getBaseValue() * times);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -205,6 +243,11 @@ public final class Starfall implements Listener {
         Player player = event.getPlayer();
         if (channeler != null && channeler != player) {
             player.sendMessage(MM.deserialize("<red>" + channeler.getName() + " is claiming the Star. Stop them!"));
+            return;
+        }
+        guards.removeIf(guard -> !guard.isValid());
+        if (channeler == null && !guards.isEmpty()) {
+            player.sendMessage(MM.deserialize("<red>The Star is still guarded: " + guards.size() + " Star Guardian" + (guards.size() == 1 ? "" : "s") + " left."));
             return;
         }
         if (channeler == null) {
@@ -225,6 +268,13 @@ public final class Starfall implements Listener {
             return;
         }
         channelSeconds++;
+        int every = plugin.getConfig().getInt("starfall.reinforce-seconds", 15);
+        if (every > 0 && channelSeconds % every == 0) { // the Star calls for help while it's being claimed
+            for (int i = 0; i < 2; i++) {
+                spawnGuard(core.getWorld(), i, 8);
+            }
+            core.getWorld().playSound(core.getLocation(), Sound.ENTITY_EVOKER_PREPARE_SUMMON, 2f, 0.8f);
+        }
         core.getWorld().spawnParticle(Particle.END_ROD, core.getLocation().add(0.5, 1.5, 0.5), 10, 0.4, 0.6, 0.4, 0.02);
         if (channelSeconds >= channelLength()) {
             win(channeler);
@@ -235,7 +285,9 @@ public final class Starfall implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
-        if (channeler != null && event.getEntity() == channeler) {
+        // Only real hits from mobs or players (projectiles too); not falls, fire, or a hit blocked by a shield.
+        if (channeler != null && event.getEntity() == channeler && !event.isCancelled()
+                && event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent && event.getFinalDamage() > 0) {
             interrupt("were hit");
         }
     }
@@ -290,6 +342,9 @@ public final class Starfall implements Listener {
         structure.clear();
         guards.forEach(Entity::remove);
         guards.clear();
+        if (core != null) {
+            keepLoaded(false);
+        }
         channeler = null;
         hideChannelBar();
         plugin.getServer().getOnlinePlayers().forEach(p -> p.hideBossBar(countdown));

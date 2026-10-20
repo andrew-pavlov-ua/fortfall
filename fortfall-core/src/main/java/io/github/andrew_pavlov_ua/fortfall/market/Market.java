@@ -53,13 +53,13 @@ public final class Market {
         return Math.max(floor, 1 / (1 + pressure / halveAt));
     }
 
-    /** Today's whole-dollar price for one item whose full price is {@code base}. Never below $1. */
-    public long price(Material material, double base) {
+    /** Today's price for one item whose full price is {@code base}, in cents (bulk blocks are worth less than $1). */
+    public double price(Material material, double base) {
         return price(base, multiplier(material));
     }
 
-    static long price(double base, double multiplier) {
-        return Math.max(1, Math.round(base * multiplier));
+    static double price(double base, double multiplier) {
+        return Math.max(0.01, Math.round(base * multiplier * 100) / 100.0);
     }
 
     /** Called after a sale: the more of it is sold, the cheaper it gets. */

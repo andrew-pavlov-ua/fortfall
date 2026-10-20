@@ -5,3 +5,4 @@ fortfall-core/.gradle/
 fortfall-core/bin/
 *.log
 .DS_Store
+.netlify/

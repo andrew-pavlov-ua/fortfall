@@ -17,6 +17,7 @@ function join (username) {
     const bot = mineflayer.createBot({ host: 'localhost', port: +(process.env.SERVER_PORT || 25565), username, version: '26.1', auth: 'offline' })
     bot.chatLog = []
     bot.on('messagestr', m => bot.chatLog.push(m))
+    bot._client.on('action_bar', d => bot.chatLog.push(JSON.stringify(d.text))) // Paper's own action bar packet; mineflayer ignores it
     bot.once('spawn', () => resolve(bot))
     bot.once('kicked', r => reject(new Error(username + ' kicked: ' + JSON.stringify(r))))
     bot.once('error', reject)
@@ -45,6 +46,8 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   console_('fill 280 101 280 320 115 320 air')
   console_('authme register Raider raidpass1')
   console_('lp group default permission set grim.exempt true') // test-only: bots' scripted movement isn't a real client
+  console_('lp group owner permission set grim.exempt true') // owner's roles.json turns its '*' exemption off; the bot needs it back
+  console_('lp group default permission set fortfall.orders.classic true') // bots can't click dialog windows: keep the chest picker
 
   const owner = await join('Owner')
   await wait(1500)
@@ -110,15 +113,25 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   if (owner.currentWindow) owner.closeWindow(owner.currentWindow)
 
   // Shop: no money → refused, then with money → breach charge
-  w = await openWindow(owner, '/shop')
-  check('/shop opens', !!w, w && w.title)
+  // /shop is a hub: pinned FORTFALL rows (slot 11 = custom items), then the Starter Market categories
+  const shopPage = async (slot) => {
+    const hub = await openWindow(owner, '/shop'); if (!hub) return null
+    const next = new Promise(resolve => { const t = setTimeout(() => resolve(null), 4000); owner.once('windowOpen', x => { clearTimeout(t); resolve(x) }) })
+    await owner.clickWindow(slot, 0, 0); return next
+  }
+  w = await shopPage(11)
+  check('/shop opens the FORTFALL items page', !!w && /FORTFALL items/.test(JSON.stringify(w.title)), w && JSON.stringify(w.title).slice(0, 80))
   if (w) { mark = owner.chatLog.length; await owner.clickWindow(0, 0, 0); await wait(800) }
   check('/shop refuses without money', saw(owner, /You need/, mark))
   owner.closeWindow(owner.currentWindow || owner.inventory)
   console_('eco give Owner 100000'); await wait(1000)
-  w = await openWindow(owner, '/shop')
+  w = await shopPage(11)
   if (w) { await owner.clickWindow(0, 0, 0); await wait(800); owner.closeWindow(w) }
   check('/shop sells Breach Charge', owner.inventory.items().some(i => i.name === 'tnt' && /Breach/.test(named(i))))
+  w = await shopPage(29) // first Starter Market category: building blocks
+  if (w) { mark = owner.chatLog.length; await owner.clickWindow(0, 0, 0); await wait(800); owner.closeWindow(w) }
+  check('Starter Market sells a stack of oak logs', saw(owner, /Bought 64x oak log/, mark) && owner.inventory.items().some(i => i.name === 'oak_log'), owner.chatLog.slice(mark).join(' | ').slice(0, 120))
+  console_('minecraft:clear Owner minecraft:oak_log'); await wait(500)
 
   // A store purchase of VIP runs this command; then a 3rd home works
   await wait(1000) // let the shop window finish closing
@@ -127,10 +140,10 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   owner.chat('/sethome c'); await wait(800)
   check('vip → 3rd home', !saw(owner, /cannot set more than|limit|maximum/i, mark), owner.chatLog.slice(-1)[0])
 
-  // Claims: one /claim command for everything, rank bonus blocks (default 800 + VIP 1000)
+  // Claims: one /claim command for everything, rank bonus blocks (default 2300 + VIP 1000)
   mark = owner.chatLog.length
   owner.chat('/claim list'); await wait(1000)
-  check('/claim list shows rank bonus blocks', saw(owner, /\+ 1800 bonus/, mark), owner.chatLog.slice(mark).join(' | ').slice(0, 160))
+  check('/claim list shows rank bonus blocks', saw(owner, /\+ 3300 bonus/, mark), owner.chatLog.slice(mark).join(' | ').slice(0, 160))
   mark = owner.chatLog.length
   owner.chat('/claim help'); await wait(800)
   check('/claim help', saw(owner, /\/claim delete/, mark))
@@ -152,7 +165,7 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
 
   // /recipes lists every custom item; clicking one shows its grid
   w = await openWindow(owner, '/recipes')
-  check('/recipes lists 20 items + Back', !!w && w.slots.slice(0, w.inventoryStart).filter(Boolean).length === 21)
+  check('/recipes lists 22 items + Back', !!w && w.slots.slice(0, w.inventoryStart).filter(Boolean).length === 23)
   if (w) {
     const view = new Promise(resolve => { const t = setTimeout(() => resolve(null), 5000); owner.once('windowOpen', x => { clearTimeout(t); resolve(x) }) })
     await owner.clickWindow(0, 0, 0)
@@ -165,7 +178,7 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   w = await openWindow(owner, '/ah'); check('/ah opens', !!w, w && w.title); if (w) owner.closeWindow(w)
   w = await openWindow(owner, '/orders'); check('/orders opens', !!w, w && w.title); if (w) owner.closeWindow(w)
 
-  // Buy orders: /order → NEW ORDER → first material → amount and price typed in chat
+  // Buy orders: /order → NEW ORDER → first material → amount and price typed in chat (players get windows; typing still answers)
   mark = owner.chatLog.length
   w = await openWindow(owner, '/order')
   const newBtn = w ? w.slots.findIndex((it, i) => i < w.inventoryStart && it && /ɴᴇᴡ ᴏʀᴅᴇʀ/.test(named(it))) : -1
@@ -215,6 +228,19 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   const r1 = await place(raider, i => i.name === 'stone', 303, 101, 299)
   check('raider cannot build in claim', raider.blockAt(new Vec3(303, 101, 299))?.name !== 'stone', r1)
 
+  // Claims protect only the range set by the shovel corners (both clicked at Y 100 here, so up to Y 108): above it anyone can build
+  console_('fill 301 159 296 303 159 298 stone'); console_('tp Raider 302.5 160 296.5'); await wait(2500)
+  const rSky = await place(raider, i => i.name === 'stone', 302, 160, 298)
+  await wait(500)
+  check('raider can build above a claim\'s ceiling', raider.blockAt(new Vec3(302, 160, 298))?.name === 'stone', rSky)
+  console_('fill 301 159 296 303 160 298 air'); toSurvival('Raider', '308 101 300'); await wait(1500)
+  mark = owner.chatLog.length; owner.chat('/claim height'); await wait(800)
+  check('/claim height shows the range', saw(owner, /protects from Y -?\d+ .*up to Y \d+/, mark), owner.chatLog.slice(mark).join(' | '))
+  mark = owner.chatLog.length; owner.chat('/claim height 500'); await wait(800)
+  check('/claim height rejects too high', saw(owner, /from 8 to 128/, mark), owner.chatLog.slice(mark).join(' | '))
+  mark = owner.chatLog.length; owner.chat('/claim deep 20'); await wait(800)
+  check('/claim deep sets the bottom', saw(owner, /Claim range set: protected from Y \d+/, mark), owner.chatLog.slice(mark).join(' | '))
+
   const floorBefore = count(owner, 295, 295, 304, 304, 100, 'stone')
   await place(raider, i => i.name === 'tnt' && !/Breach/.test(named(i)), 304, 101, 297)
   await wait(500)
@@ -241,8 +267,40 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
     await wait(4500)
     if (n === 1) check('breach breaks obsidian', !obsidianAt(301, 300))
     if (n === 1 || n === 2) check(`reinforced survives breach #${n}`, obsidianAt(301, 302))
+    if (n === 1) {
+      console_('minecraft:clear Owner minecraft:stone_shovel'); console_('minecraft:clear Owner minecraft:stone_axe'); console_('minecraft:clear Owner minecraft:torch') // a full inventory would drop the pickaxe
+      console_('fortfall give Owner siege_pickaxe 1 5'); console_('tp Owner 301 101 304'); await wait(2000)
+      const lockMark = owner.chatLog.length // action bar text lands in chatLog: this protocol has no positionId for 'actionBar'
+      await owner.equip(owner.inventory.items().find(i => /Mason/.test(named(i))), 'hand')
+      const ownerDig = owner.digTime; owner.digTime = () => 3500
+      const own = owner.blockAt(new Vec3(301, 101, 302))
+      if (own?.name === 'obsidian') { await owner.lookAt(own.position.offset(0.5, 0.5, 0.5), true); try { await Promise.race([owner.dig(own, true), wait(8000)]) } catch (e) {} }
+      owner.digTime = ownerDig; await wait(800)
+      check('owner can\'t pick up a wall block hit in the raid', saw(owner, /Hit by a charge recently: you can pick it up in (10|9) min/, lockMark) && raider.blockAt(new Vec3(301, 101, 302))?.name === 'obsidian', owner.chatLog.slice(lockMark).join(' | ').slice(0, 160))
+      console_('minecraft:clear Owner minecraft:diamond_pickaxe'); console_('tp Owner 300 101 318'); await wait(1000)
+    }
     if (n === 3) check('reinforced breaks on 3rd breach', !obsidianAt(301, 302))
   }
+
+  // Mason's Pickaxe is a building tool: it can't dig through someone's claim, but its owner gets Haste on obsidian
+  console_('fill 296 100 301 304 100 305 stone'); console_('setblock 302 101 304 obsidian')
+  console_('fortfall give Owner reinforced_obsidian 1 3'); console_('tp Owner 299 101 300'); await wait(2000)
+  check('tier III item is named', owner.inventory.items().some(i => /Reinforced Obsidian III/.test(named(i))))
+  await place(owner, i => /Reinforced Obsidian III/.test(named(i)), 299, 101, 302); await wait(500)
+  console_('tp Owner 300 101 318'); console_('tp Raider 300 101 304'); console_('fortfall give Raider siege_pickaxe 1 5'); await wait(2500)
+  await raider.equip(raider.inventory.items().find(i => /Mason/.test(named(i))), 'hand')
+  const raiderDigTime = raider.digTime; raider.digTime = () => 3500
+  // A cancelled break leaves air in the digger's own view, so the Owner (16 blocks away) is the source of truth.
+  for (const [x, z] of [[302, 304], [299, 302]]) {
+    const b = raider.blockAt(new Vec3(x, 101, z))
+    if (b?.name === 'obsidian') { await raider.lookAt(b.position.offset(0.5, 0.5, 0.5), true); try { await Promise.race([raider.dig(b, true), wait(8000)]) } catch (e) {} }
+    await wait(800)
+  }
+  check('Mason\'s Pickaxe can\'t dig obsidian in someone\'s claim', owner.blockAt(new Vec3(302, 101, 304))?.name === 'obsidian' && owner.blockAt(new Vec3(299, 101, 302))?.name === 'obsidian')
+  const hasteId = raider.registry.effectsByName.haste?.id ?? raider.registry.effectsByName.Haste?.id
+  check('Mason\'s Pickaxe gives Haste while digging obsidian', !!raider.entity.effects[hasteId], Object.keys(raider.entity.effects).join(','))
+  raider.digTime = raiderDigTime
+  console_('minecraft:clear Raider minecraft:diamond_pickaxe'); toSurvival('Raider', '314 101 301'); await wait(1000)
 
   // Weapons + armor (Owner, inside its claim area)
   console_('tp Owner 290 101 290'); console_('fortfall give Owner bloodfang'); console_('fortfall give Owner windblade')
@@ -330,14 +388,14 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
 
   // Spawners in /shop (SmartSpawner gives the real item)
   console_('eco give Owner 10000'); await wait(800)
-  w = await openWindow(owner, '/shop')
+  w = await shopPage(13) // ★ Spawners
   const spawnerSlot = w ? w.slots.findIndex((it, i) => i < w.inventoryStart && it?.name === 'spawner') : -1
   if (spawnerSlot >= 0) { await owner.clickWindow(spawnerSlot, 0, 0); await wait(1500) }
   if (owner.currentWindow) owner.closeWindow(owner.currentWindow)
   check('/shop sells a spawner', owner.inventory.items().some(i => i.name === 'spawner'), `slot ${spawnerSlot}`)
 
   // Spawners are raid loot: Raider can silk-touch one out of Owner's claim, and Owner is warned
-  console_('tp Owner 297 101 302'); console_('tp Raider 299 101 302'); console_('clear Raider diamond_pickaxe'); console_('minecraft:give Raider diamond_pickaxe[enchantments={silk_touch:1}]'); await wait(6000)
+  console_('tp Owner 297 101 302'); console_('tp Raider 299 101 302'); console_('minecraft:clear Raider minecraft:diamond_pickaxe'); console_('minecraft:give Raider diamond_pickaxe[enchantments={silk_touch:1}]'); await wait(6000)
   console.log('spawner place:', await place(owner, i => i.name === 'spawner', 298, 101, 302), owner.blockAt(new Vec3(298, 101, 302))?.name)
   await wait(1000)
   await raider.equip(raider.inventory.items().find(i => i.name === 'diamond_pickaxe'), 'hand')
@@ -382,8 +440,18 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   console.log('heart place:', await place(owner, i => i.name === 'lodestone', 299, 101, 303))
   await wait(1000)
   check('Fortress Heart placed in own claim', saw(owner, /Fortress Heart placed/, mark), owner.chatLog.slice(mark).join(' | ').slice(0, 120))
+  // One Heart per claim: its owner can't place a second, and nobody else can place one in it
+  console_('fortfall give Owner fortress_heart'); console_('fortfall give Raider fortress_heart'); console_('fill 296 100 299 299 100 301 stone'); await wait(1500)
+  mark = owner.chatLog.length
+  await place(owner, i => i.name === 'lodestone', 297, 101, 300); await wait(800)
+  check('owner can\'t place a second Heart', saw(owner, /already has a Fortress Heart/, mark) && owner.blockAt(new Vec3(297, 101, 300))?.name !== 'lodestone', owner.chatLog.slice(mark).join(' | ').slice(0, 120))
+  console_('fill 297 100 293 299 100 295 stone'); console_('tp Raider 298 101 293'); await wait(2000) // outside the claim: walking in would use up the intruder alert
+  const rMark = raider.chatLog.length
+  await place(raider, i => i.name === 'lodestone', 298, 101, 295); await wait(800)
+  check('nobody else can place a Heart in a claim', owner.blockAt(new Vec3(298, 101, 295))?.name !== 'lodestone' && !saw(raider, /Fortress Heart placed/, rMark), raider.chatLog.slice(rMark).join(' | ').slice(0, 120))
+  console_('minecraft:clear Owner minecraft:lodestone'); console_('minecraft:clear Raider minecraft:lodestone'); console_('tp Raider 300 101 318'); await wait(1000)
   mark = owner.chatLog.length; owner.chat('/claim list'); await wait(1000)
-  check('Heart adds claim blocks', saw(owner, /\+ 2800 bonus/, mark), owner.chatLog.slice(mark).join(' | ').slice(0, 120))
+  check('Heart adds claim blocks', saw(owner, /\+ 4300 bonus/, mark), owner.chatLog.slice(mark).join(' | ').slice(0, 120))
   console_('give Owner diamond 10'); await wait(1000)
   await owner.equip(owner.inventory.items().find(i => i.name === 'diamond'), 'hand')
   owner.chat('/sell hand'); await wait(1500)
@@ -440,21 +508,31 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   check('/menu → Friends shows Raider', !!friendsWin && friendsWin.slots.some((it, i) => i < friendsWin.inventoryStart && it?.name === 'player_head' && /Raider/.test(named(it))))
   if (owner.currentWindow) owner.closeWindow(owner.currentWindow)
 
-  // Starfall: a Star lands, guards cleared, Owner holds the beacon for 30s and wins Star Shards
+  // Starfall: a Star lands guarded; it can't be claimed until every guardian is dead, then Owner holds it for 45s
+  // while reinforcements keep arriving (killed here every second so the test isn't decided by mob AI)
   mark = owner.chatLog.length
   console_('fortfall starfall 5'); await wait(15000)
   const landed = owner.chatLog.slice(mark).join(' ').match(/Star has landed at (-?\d+) (-?\d+) (-?\d+)/)
   check('Starfall announces and lands', !!landed, owner.chatLog.slice(mark).join(' | ').slice(0, 200))
   if (landed) {
     const [sx, sy, sz] = landed.slice(1).map(Number)
-    console_('kill @e[tag=fortfall_star_guard]'); console_(`tp Owner ${sx + 1}.5 ${sy} ${sz}.5`); await wait(4000)
-    console_('kill @e[tag=fortfall_star_guard]') // again: guards in chunks that were unloaded survive the first kill
+    console_(`effect give Owner resistance 120 4 true`); console_(`tp Owner ${sx + 1}.5 ${sy} ${sz}.5`); await wait(4000)
     for (let t = 0; t < 20 && owner.blockAt(new Vec3(sx, sy, sz))?.name !== 'beacon'; t++) await wait(1000) // far chunk loading
     const beacon = owner.blockAt(new Vec3(sx, sy, sz))
     mark = owner.chatLog.length
     if (beacon?.name === 'beacon') { await owner.lookAt(beacon.position.offset(0.5, 0.5, 0.5), true); await owner.activateBlock(beacon).catch(() => {}) }
-    await wait(33000)
-    check('holding the Star for 30s wins Star Shards', saw(owner, /claimed the Star/, mark) && owner.inventory.items().some(i => i.name === 'nether_star' && /Star Shard/.test(named(i))),
+    await wait(1000)
+    check('the Star can\'t be claimed while guarded', saw(owner, /still guarded/, mark), owner.chatLog.slice(mark).join(' | ').slice(0, 160))
+    console_('minecraft:kill @e[tag=fortfall_star_guard]'); await wait(1500); console_('minecraft:kill @e[tag=fortfall_star_guard]'); await wait(1000)
+    mark = owner.chatLog.length
+    if (beacon?.name === 'beacon') await owner.activateBlock(beacon).catch(() => {})
+    let reinforced = false
+    const onSpawn = e => { if (/wither_skeleton|blaze|vindicator/.test(e.name ?? '')) reinforced = true }
+    owner.on('entitySpawn', onSpawn)
+    for (let s = 0; s < 49; s++) { await wait(1000); console_('minecraft:kill @e[tag=fortfall_star_guard]') }
+    owner.off('entitySpawn', onSpawn)
+    check('reinforcements arrive while claiming the Star', reinforced)
+    check('holding the Star for 45s wins Star Shards', saw(owner, /claimed the Star/, mark) && owner.inventory.items().some(i => i.name === 'nether_star' && /Star Shard/.test(named(i))),
       `beacon=${beacon?.name}; ` + owner.chatLog.slice(mark).join(' | ').slice(0, 200))
     check('the Star structure is removed', owner.blockAt(new Vec3(sx, sy, sz))?.name !== 'beacon')
   }
@@ -466,7 +544,20 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   mark = owner.chatLog.length
   if (w) { await owner.clickWindow(10, 0, 0); await wait(1500) }
   check('admin menu starts a Starfall near you', saw(owner, /Star falling at/, mark), owner.chatLog.slice(mark).join(' | ').slice(0, 160))
-  console_('fortfall starfall stop'); console_('lp user Owner permission unset fortfall.admin'); await wait(1000)
+  console_('fortfall starfall stop'); await wait(1000)
+
+  // Showcase base: a sealed tier V fortress built under the admin, who ends up inside it
+  console_('spreadplayers 700 700 0 1 false Owner'); await wait(4000)
+  const surfaceY = owner.entity.position.y
+  mark = owner.chatLog.length; owner.chat('/fortfall showcase'); await wait(4000)
+  check('showcase base builds under the admin', saw(owner, /Showcase base built/, mark) && owner.entity.position.y < surfaceY - 15,
+    `${surfaceY}→${owner.entity.position.y} ` + owner.chatLog.slice(mark).join(' | ').slice(0, 160))
+  await wait(3000) // the freshly built chunk reaches the bot a moment after the teleport
+  // The builder puts you at centre + (3, floor, 3): walls 7 out, Claim Alarms at (+-5, +-5)
+  const at = owner.entity.position.floored(), centre = at.offset(-3, 0, -3)
+  const shellAt = owner.blockAt(centre.offset(-7, 0, 0))?.name, bellAt = owner.blockAt(centre.offset(5, 0, 5))?.name
+  check('showcase is walled with obsidian and has Claim Alarms', shellAt === 'obsidian' && bellAt === 'bell', `wall=${shellAt} bell=${bellAt}`)
+  console_('lp user Owner permission unset fortfall.admin'); await wait(1000)
 
   // Stellar Pickaxe mines 3x3
   console_('fortfall give Owner stellar_pickaxe'); console_('fill 283 101 299 283 103 301 stone'); console_('tp Owner 286 101 300'); await wait(6000)
@@ -590,12 +681,16 @@ const count = (bot, x0, z0, x1, z1, y, type) => {
   check('/journey shows the steps', !!w && /Starter Journey \(\d+\/11\)/.test(JSON.stringify(w.title)), w && JSON.stringify(w.title).slice(0, 80))
   if (owner.currentWindow) owner.closeWindow(owner.currentWindow)
   w = await openWindow(owner, '/market')
-  const marketText = w ? JSON.stringify(w.slots.slice(0, w.inventoryStart)) : ''
+  let marketText = w ? JSON.stringify(w.slots.slice(0, w.inventoryStart)) : ''
+  for (let page = 0; w && !/"coal"/.test(marketText) && /Next page/.test(JSON.stringify(w.slots[50] || '')) && page < 10; page++) {
+    await owner.clickWindow(50, 0, 0); await wait(800); w = owner.currentWindow
+    marketText += w ? JSON.stringify(w.slots.slice(0, w.inventoryStart)) : ''
+  }
   check('/market lists server prices (diamond, coal, crafted gear)', !!w && /diamond_sword/.test(marketText) && /"coal"/.test(marketText) && /each/.test(marketText), marketText.slice(0, 80))
   if (owner.currentWindow) owner.closeWindow(owner.currentWindow)
   // Kill effects: VIP buys one in /shop (shown in /killeffects), turns it into a tradeable item, and redeems it again
   console_('eco give Owner 6000'); await wait(800)
-  w = await openWindow(owner, '/shop')
+  w = await shopPage(15) // ★ Kill effects
   const fxSlot = w ? w.slots.findIndex((it, i) => i < w.inventoryStart && /Blood Burst/.test(named(it))) : -1
   mark = owner.chatLog.length
   if (fxSlot >= 0) { await owner.clickWindow(fxSlot, 0, 0); await wait(1200) }

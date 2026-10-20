@@ -32,14 +32,17 @@ public final class HeartMenu {
         int effective = hearts.effectiveLevel(heart);
         int resonance = effective - heart.level;
         long shield = heart.shieldUntil - System.currentTimeMillis();
+        boolean main = hearts.isMain(heart);
         Menu menu = new Menu(54, MM.deserialize("<dark_gray>" + hearts.ownerName(heart) + "'s Fortress Heart"));
 
         // Top row: what matters most.
         menu.set(1, item(Material.GOLD_BLOCK, "<gold><b>Treasury: " + hearts.format(heart.treasury),
-                Math.round(rules.autoDepositPercent()) + "% of everything " + (owner ? "you earn" : "the owner earns") + " flows in",
-                "Interest: <green>+" + hearts.format(Math.min(heart.treasury * rules.dailyInterestPercent() / 100, rules.dailyInterestCap()))
-                        + "</green> a day now", "(" + rules.dailyInterestPercent() + "% of the Treasury, max " + hearts.format(rules.dailyInterestCap()) + " a day)",
-                "The more you keep in, the more it earns.",
+                main ? Math.round(rules.autoDepositPercent()) + "% of everything " + (owner ? "you earn" : "the owner earns") + " flows in"
+                        : "Earnings flow into the main Heart, not this one",
+                main ? "Interest: <green>+" + hearts.format(Math.min(heart.treasury * rules.dailyInterestPercent() / 100, rules.dailyInterestCap()))
+                        + "</green> a day now" : "No interest: only the main Heart earns it",
+                "(" + rules.dailyInterestPercent() + "% of the Treasury, max " + hearts.format(rules.dailyInterestCap()) + " a day)",
+                "Main Heart = the highest level one (then richest).",
                 "<red>Raiders who crack the Heart steal part of it"), p -> {});
         menu.set(3, item(Material.LODESTONE, "<gold><b>Level " + roman(heart.level) + " <gray>(bonus level " + effective + ")",
                 "Owner: <white>" + hearts.ownerName(heart),
@@ -61,6 +64,8 @@ public final class HeartMenu {
                 "Each level gives more claim blocks, faster",
                 "spawners, a longer crack time and a smaller",
                 "share stolen. From bonus level 3: Haste.",
+                "<dark_purple>Your level is the highest Reinforced",
+                "<dark_purple>Obsidian tier that counts in your claim.",
                 "<red>A successful crack drops your Heart 1 level."), p -> {});
         for (int level = 1; level <= rules.maxLevel(); level++) {
             menu.set(19 + level, levelIcon(hearts, rules, heart, level, owner), levelClick(plugin, hearts, heart, level, owner));
@@ -68,19 +73,20 @@ public final class HeartMenu {
 
         // Always-on bonuses.
         menu.set(31, item(Material.ENCHANTED_BOOK, "<light_purple><b>Active bonuses (bonus level " + effective + ")",
-                "• +" + rules.claimBlocksPerLevel() * effective + " claim blocks",
+                main ? "• +" + rules.claimBlocksPerLevel() * effective + " claim blocks" : "• Claim blocks: from the main Heart only",
                 "• Spawners in the claim " + Math.round(rules.spawnerSpeedPerLevel() * effective) + "% faster",
                 "• Regeneration I" + (effective >= 3 ? " + Haste I" : "") + " for owner and friends in the claim",
-                "• Respawn at the Heart (unless you have a bed)",
+                main ? "• Respawn at this Heart (unless you have a bed)" : "• Respawn: at your main Heart, not this one",
                 heart.noHostileMobs ? "• No hostile mobs spawn in the claim" : "• Hostile mobs allowed (switched off)",
-                "• Alerts when strangers walk in"), p -> {});
+                "• Alerts when strangers walk in",
+                "• Reinforced Obsidian up to tier " + roman(heart.level) + " at full strength"), p -> {});
 
         menu.back(p -> io.github.andrew_pavlov_ua.fortfall.menus.MainMenu.open(plugin, p));
         if (owner) {
             menu.set(46, item(Material.GOLD_INGOT, "<green><b>Deposit", "Put money into the Treasury"),
                     p -> TextPrompt.ask(plugin, p, "Deposit", "Money to put into your Heart's Treasury.", "Amount", "1000",
                             text -> p.sendMessage(MM.deserialize(hearts.deposit(p, heart, parse(text))))));
-            menu.set(47, item(Material.GOLD_NUGGET, "<yellow><b>Withdraw", "Take money out of the Treasury", "<red>Not in combat or while being cracked"),
+            menu.set(47, item(Material.GOLD_NUGGET, "<yellow><b>Withdraw", "Take money out of the Treasury", "<red>Not in combat or while being cracked", "<red>Not from afar while raiders are inside"),
                     p -> TextPrompt.ask(plugin, p, "Withdraw", "Treasury: " + hearts.format(heart.treasury), "Amount",
                             String.valueOf((long) heart.treasury), text -> p.sendMessage(MM.deserialize(hearts.withdraw(p, heart, parse(text))))));
             menu.set(49, item(heart.noHostileMobs ? Material.ZOMBIE_HEAD : Material.SKELETON_SKULL,
@@ -90,8 +96,19 @@ public final class HeartMenu {
                 hearts.toggleHostileMobs(heart);
                 open(plugin, hearts, p, heart);
             });
-            menu.set(52, item(Material.BARRIER, "<red><b>Pick up the Heart", "Pays the Treasury out to you", "and gives the Heart back as an item"),
+            menu.set(50, item(Material.NETHER_STAR, "<light_purple><b>Star Shards: " + heart.starShards,
+                    "Found by your Star Shard Spawners", heart.starShards > 0 ? "<yellow>Click to take them" : "<gray>None yet"),
+                    p -> {
+                        p.sendMessage(MM.deserialize(hearts.takeShards(p, heart)));
+                        open(plugin, hearts, p, heart);
+                    });
+            menu.set(52, item(Material.BARRIER, "<red><b>Pick up the Heart", "Pays the Treasury and Star Shards out to you", "and gives the Heart back as an item",
+                    "(it keeps its level, so you can sell it on /ah)",
+                    "<red>Without a Heart, Reinforced Obsidian above",
+                    "<red>tier I loses a tier every " + hearts.upkeepHours() + "h"),
                     p -> confirmPickUp(plugin, hearts, p, heart));
+        } else if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR) { // staff looking around: show what's stored, change nothing
+            menu.set(50, item(Material.NETHER_STAR, "<light_purple><b>Star Shards: " + heart.starShards, "Found by the owner's Star Shard Spawners"), p -> {});
         }
         player.openInventory(menu.getInventory());
     }
@@ -118,6 +135,7 @@ public final class HeartMenu {
         lore.add("• Spawners " + Math.round(rules.spawnerSpeedPerLevel() * level) + "% faster");
         lore.add("• Crack time " + rules.crackSeconds(level, true) + "s (" + rules.crackSeconds(level, false) + "s offline)");
         lore.add("• Cracks steal " + Math.round(rules.stealFraction(level) * 100) + "%");
+        lore.add("• Reinforced Obsidian up to tier " + roman(level));
         if (level >= 3) {
             lore.add("• Haste I in your claim");
         }

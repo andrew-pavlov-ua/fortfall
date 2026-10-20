@@ -19,7 +19,7 @@ import java.util.Objects;
 /**
  * /store: FORTFALL's own window for the webstore, showing the real items players get (rank icons, glowing case keys)
  * with prices from {@code store.prices} (and {@code ranks.<group>.store-price}), perks and live odds. Clicking a
- * package sends the store link; CraftingStore does the payment and delivery. A package with no price is hidden.
+ * package sends the store link; the web store (store.provider: CraftingStore or Tebex) does the payment and delivery. A package with no price is hidden.
  */
 public final class StoreMenu {
     private static final MiniMessage MM = MiniMessage.miniMessage();
@@ -123,11 +123,21 @@ public final class StoreMenu {
 
     /** The package's own store page if one is set (its "More info" address), else the store's front page. */
     private static String link(FortfallPlugin plugin, String path, String fallback) {
-        String link = plugin.getConfig().getString(path);
+        String link = plugin.getConfig().getString(storePath(plugin.getConfig().getString("store.provider", "craftingstore"), path));
         return link == null || !link.startsWith("http") ? fallback : link;
     }
 
-    /** CraftingStore takes the payment: send the link, with the name to use at checkout. */
+    /** store.provider: tebex reads every package link from store.tebex.links (rank packages by group name) instead. */
+    static String storePath(String provider, String path) {
+        if (!provider.equalsIgnoreCase("tebex")) {
+            return path;
+        }
+        String key = path.startsWith("store.links.") ? path.substring("store.links.".length())
+                : path.startsWith("ranks.") && path.endsWith(".store-link") ? path.substring("ranks.".length(), path.length() - ".store-link".length()) : null;
+        return key == null ? path : "store.tebex.links." + key;
+    }
+
+    /** The web store (CraftingStore or Tebex) takes the payment: send the link, with the name to use at checkout. */
     private static void buy(Player player, String url, String what, String price) {
         player.closeInventory();
         if (url.isEmpty()) {

@@ -10,6 +10,8 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=%h/papermc
+# Server memory: about RAM minus 1.5 GB (8 GB host -> 6G). See start.sh.
+Environment=MEM=6G
 ExecStart=%h/papermc/run-service.sh
 # "stop" saves the worlds; wait for Java to exit before systemd kills anything.
 ExecStop=/bin/sh -c 'echo stop > %h/papermc/console.in; while kill -0 $MAINPID 2>/dev/null; do sleep 1; done'

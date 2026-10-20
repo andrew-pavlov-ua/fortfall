@@ -16,7 +16,6 @@ import io.github.andrew_pavlov_ua.fortfall.listeners.ItemListener;
 import io.github.andrew_pavlov_ua.fortfall.listeners.RtpCooldown;
 import io.github.andrew_pavlov_ua.fortfall.listeners.StarTools;
 import io.github.andrew_pavlov_ua.fortfall.menus.Menu;
-import io.github.andrew_pavlov_ua.fortfall.orders.OrderDialog;
 import io.github.andrew_pavlov_ua.fortfall.raid.RaidListener;
 import io.github.andrew_pavlov_ua.fortfall.raid.SpawnerRaids;
 import io.github.andrew_pavlov_ua.fortfall.spawn.Citadel;
@@ -49,6 +48,7 @@ public final class FortfallPlugin extends JavaPlugin {
     private io.github.andrew_pavlov_ua.fortfall.store.Supporters supporters;
     private io.github.andrew_pavlov_ua.fortfall.vote.Votes votes;
     private io.github.andrew_pavlov_ua.fortfall.market.Market market;
+    private io.github.andrew_pavlov_ua.fortfall.market.StarterMarket starterMarket;
     private io.github.andrew_pavlov_ua.fortfall.cosmetics.KillEffects killEffects;
     private Bounties bounties;
     private io.github.andrew_pavlov_ua.fortfall.report.RaidReport raidReport;
@@ -63,6 +63,7 @@ public final class FortfallPlugin extends JavaPlugin {
         items = new Items(this);
         titles = new Titles(this);
         Recipes.registerAll(this, items);
+        getServer().getPluginManager().registerEvents(Recipes.tierCheck(items), this);
 
         PluginManager plugins = getServer().getPluginManager();
         raidReport = new io.github.andrew_pavlov_ua.fortfall.report.RaidReport(this);
@@ -83,17 +84,27 @@ public final class FortfallPlugin extends JavaPlugin {
         plugins.registerEvents(new RtpCooldown(this), this);
         plugins.registerEvents(new HomeCommands(), this);
         plugins.registerEvents(new OwnCommands(), this);
+        plugins.registerEvents(new io.github.andrew_pavlov_ua.fortfall.listeners.ClaimHeights(this), this);
         plugins.registerEvents(new ClaimCommands(), this);
         ClaimCommands.syncRankBonuses(this);
         // The vanilla locator bar shows where other players are, which gives raids away.
         boolean locatorBar = getConfig().getBoolean("locator-bar", false);
         getServer().getWorlds().forEach(world -> world.setGameRule(GameRules.LOCATOR_BAR, locatorBar));
+        // Worlds made later (the capital) need it too.
+        plugins.registerEvent(org.bukkit.event.world.WorldLoadEvent.class, new org.bukkit.event.Listener() {}, org.bukkit.event.EventPriority.NORMAL,
+                (listener, event) -> ((org.bukkit.event.world.WorldLoadEvent) event).getWorld().setGameRule(GameRules.LOCATOR_BAR, locatorBar), this);
         friends = new Friends(this);
         plugins.registerEvents(friends, this);
         hearts = new FortressHearts(this);
         plugins.registerEvents(hearts, this);
+        if (plugins.getPlugin("SmartSpawner") != null) {
+            plugins.registerEvents(new io.github.andrew_pavlov_ua.fortfall.heart.StarSpawners(this), this); // touches SmartSpawner classes
+        }
+        if (plugins.getPlugin("AuctionHouse") != null) {
+            io.github.andrew_pavlov_ua.fortfall.market.AhInput.install(this); // touches AuctionHouse classes, so only when installed
+        }
         if (plugins.getPlugin("DonutOrders") != null) {
-            plugins.registerEvents(new OrderDialog(this), this); // touches DonutOrders classes, so only when it's installed
+            io.github.andrew_pavlov_ua.fortfall.orders.OrderWindows.install(this); // touches DonutOrders classes, so only when it's installed
         }
         citadel = new Citadel(this);
         plugins.registerEvents(citadel, this);
@@ -106,6 +117,8 @@ public final class FortfallPlugin extends JavaPlugin {
         journey = new io.github.andrew_pavlov_ua.fortfall.journey.Journey(this);
         plugins.registerEvents(journey, this);
         market = new io.github.andrew_pavlov_ua.fortfall.market.Market(this);
+        starterMarket = new io.github.andrew_pavlov_ua.fortfall.market.StarterMarket(this);
+        plugins.registerEvents(starterMarket, this);
         killEffects = new io.github.andrew_pavlov_ua.fortfall.cosmetics.KillEffects(this);
         plugins.registerEvents(killEffects, this);
         supporters = new io.github.andrew_pavlov_ua.fortfall.store.Supporters(this);
@@ -164,6 +177,10 @@ public final class FortfallPlugin extends JavaPlugin {
 
     public io.github.andrew_pavlov_ua.fortfall.journey.Journey journey() {
         return journey;
+    }
+
+    public io.github.andrew_pavlov_ua.fortfall.market.StarterMarket starterMarket() {
+        return starterMarket;
     }
 
     public io.github.andrew_pavlov_ua.fortfall.market.Market market() {

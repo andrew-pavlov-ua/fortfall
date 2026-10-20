@@ -48,91 +48,91 @@ Commands (replace `<group>` / price / name):
 ### VIP — 3 USD — group `vip`
 In-Game: `&a&lVIP` · **Emerald** · 1
 ```
-&7[VIP] prefix, 2,000 claim blocks
+&7[VIP] prefix, 3,500 claim blocks
 &74 homes, 18 AH listings, /rtp 20s
 &7/craft /hat /ec, weekly VIP kit
 ```
 ```html
 <p><strong>[VIP]</strong> Your first step up.</p>
-<ul><li>[VIP] prefix in chat and tab</li><li>2,000 bonus claim blocks</li><li>4 homes</li><li>18 auction listings, 6 buy orders</li><li>/rtp every 20s</li><li>/craft, /hat, /ec</li><li>Weekly VIP kit</li></ul>
+<ul><li>[VIP] prefix in chat and tab</li><li>3,500 claim blocks (free players: 2,500)</li><li>4 homes</li><li>18 auction listings, 6 buy orders</li><li>/rtp every 20s</li><li>/craft, /hat, /ec</li><li>Weekly VIP kit</li></ul>
 ```
 
 ### VIP+ — 6 USD — group `vipplus`
 In-Game: `&b&lVIP+` · **Diamond** · 1
 ```
-&73,500 claim blocks, 6 homes
+&75,000 claim blocks, 6 homes
 &730 AH listings, /rtp 10s
 &7/feed, /nick, colored chat
 &7Everything from VIP
 ```
 ```html
 <p><strong>[VIP+]</strong> More of everything.</p>
-<ul><li>3,500 bonus claim blocks</li><li>6 homes</li><li>30 auction listings, 10 buy orders</li><li>/rtp every 10s</li><li>/feed, /nick, colored chat</li><li>Weekly VIP+ kit</li><li>Everything from VIP</li></ul>
+<ul><li>5,000 claim blocks (free players: 2,500)</li><li>6 homes</li><li>30 auction listings, 10 buy orders</li><li>/rtp every 10s</li><li>/feed, /nick, colored chat</li><li>Weekly VIP+ kit</li><li>Everything from VIP</li></ul>
 ```
 
 ### Elite — 10 USD — group `elite`
 In-Game: `&d&lElite` · **Diamond Chestplate** · 1
 ```
-&76,000 claim blocks, 8 homes
+&77,500 claim blocks, 8 homes
 &740 AH listings, /rtp 5s
 &7Portable anvil, smithing & more
 &7Everything from VIP+
 ```
 ```html
 <p><strong>[Elite]</strong> Serious builder.</p>
-<ul><li>6,000 bonus claim blocks</li><li>8 homes</li><li>40 auction listings, 15 buy orders</li><li>/rtp every 5s</li><li>/anvil, /grindstone, /stonecutter, /smithingtable, /loom, /condense</li><li>/ptime, /pweather</li><li>Weekly Elite kit</li><li>Everything from VIP+</li></ul>
+<ul><li>7,500 claim blocks (free players: 2,500)</li><li>8 homes</li><li>40 auction listings, 15 buy orders</li><li>/rtp every 5s</li><li>/anvil, /grindstone, /stonecutter, /smithingtable, /loom, /condense</li><li>/ptime, /pweather</li><li>Weekly Elite kit</li><li>Everything from VIP+</li></ul>
 ```
 
 ### Legend — 18 USD — group `legend`
 In-Game: `&6&lLegend` · **Totem of Undying** · 1
 ```
-&710,000 claim blocks, 10 homes
+&711,500 claim blocks, 10 homes
 &750 AH listings, /rtp 3s
 &7/repair, /ext, chat formatting
 &7Everything from Elite
 ```
 ```html
 <p><strong>[Legend]</strong> Known across the realm.</p>
-<ul><li>10,000 bonus claim blocks</li><li>10 homes</li><li>50 auction listings, 20 buy orders</li><li>/rtp every 3s</li><li>/repair ($250, 10 min cooldown)</li><li>/ext, /disposal, chat formatting</li><li>Weekly Legend kit</li><li>Everything from Elite</li></ul>
+<ul><li>11,500 claim blocks (free players: 2,500)</li><li>10 homes</li><li>50 auction listings, 20 buy orders</li><li>/rtp every 3s</li><li>/repair ($250, 10 min cooldown)</li><li>/ext, /disposal, chat formatting</li><li>Weekly Legend kit</li><li>Everything from Elite</li></ul>
 ```
 
 ### Titan — 25 USD — group `titan`
 In-Game: `&5&lTitan` · **Nether Star** · 1
 ```
-&716,000 claim blocks, 15 homes
+&717,500 claim blocks, 15 homes
 &764 AH listings, no /rtp cooldown
 &7/repair all
 &7Everything from Legend
 ```
 ```html
 <p><strong>[Titan]</strong> A force on the server.</p>
-<ul><li>16,000 bonus claim blocks</li><li>15 homes</li><li>64 auction listings, 30 buy orders</li><li>/rtp with no cooldown</li><li>/repair all ($1,000)</li><li>Weekly Titan kit</li><li>Everything from Legend</li></ul>
+<ul><li>17,500 claim blocks (free players: 2,500)</li><li>15 homes</li><li>64 auction listings, 30 buy orders</li><li>/rtp with no cooldown</li><li>/repair all ($1,000)</li><li>Weekly Titan kit</li><li>Everything from Legend</li></ul>
 ```
 
 ### Overlord — 35 USD — group `overlord`
 In-Game: `&3&lOverlord` · **Trident** · 1
 ```
-&722,000 claim blocks, 20 homes
+&723,500 claim blocks, 20 homes
 &780 AH listings, 40 orders
 &7Weekly Treasure + Raider key
 &7Everything from Titan
 ```
 ```html
 <p><strong>[Overlord]</strong> Rules from the shadows.</p>
-<ul><li>22,000 bonus claim blocks</li><li>20 homes</li><li>80 auction listings, 40 buy orders</li><li>Weekly kit with a <strong>Treasure</strong> and a <strong>Raider</strong> key</li><li>Everything from Titan</li></ul>
+<ul><li>23,500 claim blocks (free players: 2,500)</li><li>20 homes</li><li>80 auction listings, 40 buy orders</li><li>Weekly kit with a <strong>Treasure</strong> and a <strong>Raider</strong> key</li><li>Everything from Titan</li></ul>
 ```
 
 ### Emperor — 50 USD — group `emperor`
 In-Game: `&e&lEmperor` · **Dragon Head** · 1
 ```
-&6Gold prefix &7- 30,000 claim blocks
+&6Gold prefix &7- 31,500 claim blocks
 &725 homes, 100 AH listings
 &7Weekly 2 Treasure, Raider, Cosmetic keys
 &7Everything from Overlord
 ```
 ```html
 <p><strong>[Emperor]</strong> The highest rank of the empire.</p>
-<ul><li>Gold [Emperor] prefix</li><li>30,000 bonus claim blocks</li><li>25 homes</li><li>100 auction listings, 50 buy orders</li><li>Weekly kit with 2 <strong>Treasure</strong>, a <strong>Raider</strong> and a <strong>Cosmetic</strong> key</li><li>Everything from Overlord</li></ul>
+<ul><li>Gold [Emperor] prefix</li><li>31,500 claim blocks (free players: 2,500)</li><li>25 homes</li><li>100 auction listings, 50 buy orders</li><li>Weekly kit with 2 <strong>Treasure</strong>, a <strong>Raider</strong> and a <strong>Cosmetic</strong> key</li><li>Everything from Overlord</li></ul>
 ```
 
 ---

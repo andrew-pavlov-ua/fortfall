@@ -160,7 +160,8 @@ public final class Friends implements Listener, BasicCommand {
             return;
         }
         link(player.getUniqueId(), friend, false);
-        player.sendMessage(MM.deserialize("<gray>Removed " + name + " from your friends and your claims."));
+        player.sendMessage(MM.deserialize("<gray>Removed " + MM.escapeTags(name) + " from your friends"
+                + (clanmates.apply(player.getUniqueId()).contains(friend) ? " (still your clanmate, so still trusted)." : " and your claims.")));
         Player online = Bukkit.getPlayer(friend);
         if (online != null) {
             online.sendMessage(MM.deserialize("<gray>" + player.getName() + " removed you as a friend."));
@@ -190,8 +191,10 @@ public final class Friends implements Listener, BasicCommand {
             of(a).remove(b);
             of(b).remove(a);
         }
-        trust(a, b, friendsNow);
-        trust(b, a, friendsNow);
+        if (friendsNow || !clanmates.apply(a).contains(b)) { // clanmates keep their access after unfriending
+            trust(a, b, friendsNow);
+            trust(b, a, friendsNow);
+        }
         if (friendsNow && plugin instanceof io.github.andrew_pavlov_ua.fortfall.FortfallPlugin fortfall) {
             for (UUID id : List.of(a, b)) {
                 if (of(id).size() >= 3) {

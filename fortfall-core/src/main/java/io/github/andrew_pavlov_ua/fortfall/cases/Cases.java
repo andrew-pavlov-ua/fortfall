@@ -481,7 +481,13 @@ public final class Cases implements Listener, BasicCommand {
                 stack.getSender().sendPlainMessage("Case types: cosmetic, treasure, raider, bronze_rank, silver_rank, gold_rank");
                 return;
             }
-            int amount = args.length >= 4 ? Math.max(1, Integer.parseInt(args[3])) : 1;
+            int amount;
+            try {
+                amount = args.length >= 4 ? Math.max(1, Integer.parseInt(args[3])) : 1;
+            } catch (NumberFormatException notANumber) {
+                stack.getSender().sendPlainMessage("The amount must be a whole number.");
+                return;
+            }
             if (target == null) {
                 stack.getSender().sendPlainMessage("No player with that name has played here.");
                 return;
