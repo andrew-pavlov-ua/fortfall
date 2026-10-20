@@ -15,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 /**
  * /store: FORTFALL's own window for the webstore, showing the real items players get (rank icons, glowing case keys)
@@ -39,6 +40,8 @@ public final class StoreMenu {
         ConfigurationSection ranks = plugin.getConfig().getConfigurationSection("ranks");
         if (ranks != null) {
             int slot = 10;
+            String top = highest(List.copyOf(ranks.getKeys(false)), g -> player.hasPermission("group." + g));
+            String topName = top == null ? "" : MM.stripTags(ranks.getString(top + ".name", top));
             for (String group : ranks.getKeys(false)) {
                 ConfigurationSection rank = Objects.requireNonNull(ranks.getConfigurationSection(group));
                 String price = price(plugin, "ranks." + group + ".store-price");
@@ -48,7 +51,7 @@ public final class StoreMenu {
                 boolean owned = player.hasPermission("group." + group);
                 List<String> lore = new ArrayList<>(rank.getStringList("perks").stream().map(perk -> "• " + perk).toList());
                 lore.add("");
-                lore.add(owned ? "<green>✔ You own this rank" : "Price: <gold>" + price);
+                lore.add(!owned ? "Price: <gold>" + price : group.equals(top) ? "<green>✔ You own this rank" : "<green>✔ Included in your " + topName + " rank");
                 if (!owned) {
                     lore.add("<yellow>Click to buy");
                 }
@@ -57,7 +60,8 @@ public final class StoreMenu {
                 item.editMeta(meta -> meta.setEnchantmentGlintOverride(owned));
                 String name = MM.stripTags(rank.getString("name", group));
                 String link = link(plugin, "ranks." + group + ".store-link", url);
-                menu.set(slot++, item, p -> buy(p, link, name, price));
+                menu.set(slot++, item, owned ? p -> alreadyOwned(p, group.equals(top) ? "You're already " + topName + "." : "Your " + topName + " rank already includes " + name + ".")
+                        : p -> buy(p, link, name, price));
             }
         }
 
@@ -135,6 +139,23 @@ public final class StoreMenu {
         String key = path.startsWith("store.links.") ? path.substring("store.links.".length())
                 : path.startsWith("ranks.") && path.endsWith(".store-link") ? path.substring("ranks.".length(), path.length() - ".store-link".length()) : null;
         return key == null ? path : "store.tebex.links." + key;
+    }
+
+    /** The last of {@code groups} (ordered lowest to highest, as in config) the player has, or null. Ranks inherit the ones below. */
+    static String highest(List<String> groups, Predicate<String> has) {
+        String top = null;
+        for (String group : groups) {
+            if (has.test(group)) {
+                top = group;
+            }
+        }
+        return top;
+    }
+
+    private static void alreadyOwned(Player player, String message) {
+        player.closeInventory();
+        player.sendMessage(MM.deserialize("<red>" + message + " <gray>Pick a higher rank to upgrade; you only pay the difference."));
+        player.playSound(player, Sound.ENTITY_VILLAGER_NO, 1f, 1f);
     }
 
     /** The web store (CraftingStore or Tebex) takes the payment: send the link, with the name to use at checkout. */
